@@ -10,6 +10,7 @@
   import type { MapLineLayer } from '../../lib/maplines.ts';
   import { positionPlaces, sidesNeedingGutter, type Place } from '../../lib/places.ts';
   import { projectionFromLayout } from '../../lib/rastergrid.ts';
+  import { DESKTOP, useIframeBreakpoint } from '../../lib/useIframeBreakpoint.svelte.ts';
   import MapLines from '../MapLines/MapLines.svelte';
   import PlaceLabel from '../PlaceLabel/PlaceLabel.svelte';
   import DataImage from './layers/DataImage.svelte';
@@ -61,6 +62,15 @@
   const gutterSides = $derived(showPlaceNames ? sidesNeedingGutter(positionedPlaces) : { left: false, right: false });
   const gutterFor = (side: Place['align']) => (gutterSides[side] ? PLACE_LABEL_GUTTER_PX[side] : 0);
 
+  /**
+   * The right gutter is wider than the left, so a labelled map sits left of centre. On mobile and
+   * tablet that reads as off-centre, so nudge it right. Only when names show, since a map with
+   * symbols alone has no gutter to offset.
+   */
+  const LABELLED_MAP_NUDGE_PX = 15;
+  const iframeBreakpoint = useIframeBreakpoint();
+  const nudgeRightPx = $derived(showPlaceNames && iframeBreakpoint.breakpoint < DESKTOP ? LABELLED_MAP_NUDGE_PX : 0);
+
   /** LayerCake measures the container; pass the width up so the panel can pick its pixel width. */
   let measuredWidth = $state(0);
   const reportWidth = (width: number) => {
@@ -69,7 +79,8 @@
   };
 </script>
 
-<figure aria-busy={!imageUrl && !error} style:padding-inline="{gutterFor('left')}px {gutterFor('right')}px">
+<figure aria-busy={!imageUrl && !error} style:padding-inline="{gutterFor('left')}px {gutterFor('right')}px"
+  style:translate={nudgeRightPx ? `${nudgeRightPx}px 0` : undefined}>
   {#if error}
     <div class="message" style:aspect-ratio={aspectRatio} role="alert">{error}</div>
   {:else}
