@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, DAYS_AHEAD, forecastTitle, formatPanelDate, resolveDateRange } from './forecastdates.ts';
+import { addDays, DAYS_AHEAD, forecastTitle, formatFullDate, formatPanelDate, resolveDateRange } from './forecastdates.ts';
 
 /** Consecutive YYYY-MM-DD dates from `start`. */
 const run = (start: string, length: number) => Array.from({ length }, (_, i) => addDays(start, i));
@@ -82,8 +82,14 @@ describe('resolveDateRange startOffset', () => {
 });
 
 describe('formatPanelDate', () => {
-  it('formats as "Weekday\\nMonth D"', () => {
-    expect(formatPanelDate('2025-01-29')).toBe('Wednesday\nJanuary 29');
-    expect(formatPanelDate('2026-10-18')).toBe('Sunday\nOctober 18');
+  it('formats as "Wkd Mon D" on one line', () => {
+    expect(formatPanelDate('2025-01-29')).toBe('Wed Jan 29');
+    expect(formatPanelDate('2026-11-30')).toBe('Mon Nov 30');
+  });
+});
+
+describe('formatFullDate', () => {
+  it('formats as "Weekday Month D"', () => {
+    expect(formatFullDate('2026-10-18')).toBe('Sunday October 18');
   });
 });

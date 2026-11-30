@@ -3,7 +3,7 @@
   import { SequentialPalette, createContinuousScale } from '@abcnews/palette';
   import ausMd from '../../aus-md.json';
   import type { GeoJsonInput } from '../../lib/fastclip.ts';
-  import { DATA_BASE_URL, forecastTitle, formatPanelDate, resolveDateRange } from '../../lib/forecastdates.ts';
+  import { DATA_BASE_URL, forecastTitle, formatFullDate, formatPanelDate, resolveDateRange } from '../../lib/forecastdates.ts';
   import { colourScheme, summerHeatColours, SUMMER_HEAT_THRESHOLDS } from '../../lib/palettes.ts';
   import { loadAusLineLayers, type MapLineLayer } from '../../lib/maplines.ts';
   import { CAPITAL_CITIES } from '../../lib/places.ts';
@@ -116,7 +116,7 @@
   {/snippet}
 
   {#snippet panel(forecast)}
-    {@const alt = `Map of forecast maximum temperatures across Australia for ${forecast.label.replace('\n', ' ')}`}
+    {@const alt = `Map of forecast maximum temperatures across Australia for ${formatFullDate(forecast.key)}`}
     <RasterMapFetch {alt} projection="australia" clipTo={ausClip} url={forecast.url} {colourScale} {lineLayers} {places} {showPlaceNames} />
   {/snippet}
 

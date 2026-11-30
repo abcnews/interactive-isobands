@@ -32,7 +32,7 @@
 <Unpull isUnPulled={shouldUnpull}>
   <figure bind:clientWidth={figureWidth}>
     {@render heading?.()}
-    <ul class:desktop={isDesktop} style:grid-template-columns="repeat({columns}, minmax(0, 1fr))">
+    <ul class:desktop={isDesktop} class:single={items.length === 1} style:grid-template-columns="repeat({columns}, minmax(0, 1fr))">
       {#each items as item (item.key)}
         <li>
           {#if showLabels}<p>{item.label}</p>{/if}
@@ -51,7 +51,9 @@
     font-family: var(--sl-font-stack-sans);
     display: grid;
     gap: 2rem;
-    margin: 0;
+    /* Per the design: the viz never grows past 930px, centred in wider frames. */
+    max-width: 930px;
+    margin: 0 auto;
   }
 
   ul {
@@ -74,16 +76,20 @@
   }
 
   /*
-   * ABC "Text Regular/md" at every width; colour is inherited from the host page.
-   * pre-line honours line breaks in the label (e.g. after the weekday).
+   * ABC "Text Regular" labels, colour inherited from the host page: 14px over small multiples,
+   * 16px over a single big map. Always one line.
    */
   li p {
     margin: 0 0 8px;
     font-family: abcsans, 'fallback sans', sans-serif;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 400;
     line-height: 1.5;
     text-align: center;
-    white-space: pre-line;
+    white-space: nowrap;
+  }
+
+  ul.single li p {
+    font-size: 16px;
   }
 </style>

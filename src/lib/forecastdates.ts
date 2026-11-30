@@ -26,19 +26,24 @@ const dateParts = (ymd: string) => {
   const format = (options: Intl.DateTimeFormatOptions) => date.toLocaleDateString('en-AU', { ...options, timeZone: 'UTC' });
   return {
     weekday: format({ weekday: 'long' }),
+    shortWeekday: format({ weekday: 'short' }),
     month: format({ month: 'long' }),
+    shortMonth: format({ month: 'short' }),
     day: date.getUTCDate(),
     year: date.getUTCFullYear()
   };
 };
 
-/**
- * A YYYY-MM-DD date as "Sunday\nOctober 18". The newline puts the weekday on its own line when
- * rendered with `white-space: pre-line`; replace it with a space for one-line text such as alt text.
- */
+/** A YYYY-MM-DD date as "Sun Oct 18": short enough to fit on one line above a small panel. */
 export const formatPanelDate = (ymd: string) => {
+  const { shortWeekday, shortMonth, day } = dateParts(ymd);
+  return `${shortWeekday} ${shortMonth} ${day}`;
+};
+
+/** A YYYY-MM-DD date as "Sunday October 18", for alt text where screen readers want whole words. */
+export const formatFullDate = (ymd: string) => {
   const { weekday, month, day } = dateParts(ymd);
-  return `${weekday}\n${month} ${day}`;
+  return `${weekday} ${month} ${day}`;
 };
 
 // ---------------------------------------------------------------------------
