@@ -8,6 +8,7 @@
   import { loadAusLineLayers, type MapLineLayer } from '../../lib/maplines.ts';
   import { CAPITAL_CITIES } from '../../lib/places.ts';
   import { createGradientScale, createSteppedScale } from '../../lib/rastergrid.ts';
+  import { DESKTOP, useIframeBreakpoint } from '../../lib/useIframeBreakpoint.svelte.ts';
   import ABCAttribution from '../ABCAttribution/ABCAttribution.svelte';
   import ABCHeading from '../ABCHeading/ABCHeading.svelte';
   import RasterMapFetch from '../RasterMap/RasterMapFetch.svelte';
@@ -78,6 +79,11 @@
    * (25, 30 … 45) and both ends are arrows, as the outer bands are open-ended.
    */
   const legendSwatches = $derived(summerHeatColours(colourScheme.mode).map(colour => ({ colour })));
+  // The legend's own 700px media query sees the iframe, not the page, so pick its size from the
+  // Odyssey breakpoint instead: small up to tablet, large from desktop.
+  const iframeBreakpoint = useIframeBreakpoint();
+  const legendSize = $derived(iframeBreakpoint.breakpoint >= DESKTOP ? 'large' : 'small');
+
   // Units on the last tick only, to keep the scale uncluttered: 25 30 35 40 45°C.
   const legendTicks = SUMMER_HEAT_THRESHOLDS.map((threshold, i, all) => (i === all.length - 1 ? `${threshold}°C` : `${threshold}`));
 
@@ -110,6 +116,7 @@
           continues="both"
           startAnnotation="Cooler"
           endAnnotation="Hotter"
+          size={legendSize}
         />
       </div>
     {/if}
