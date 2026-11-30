@@ -3,7 +3,7 @@ import type { GeoJSON } from 'geojson';
 
 /* ---- Types ---- */
 
-/** A set of lines drawn on top of a map, e.g. state borders or roads. Widths are CSS pixels at any map size. */
+/** A set of lines drawn on top of a map, e.g. state borders. Widths are CSS pixels at any map size. */
 export type MapLineLayer = {
   id: string;
   lines: GeoJSON;
@@ -42,16 +42,18 @@ const fetchJson = (filename: string): Promise<GeoJSON> =>
 let ausLineLayers: Promise<MapLineLayer[]> | undefined;
 
 /**
- * Roads, then state borders on top. Borders only cover the lines between mainland states (no coastlines).
- * Fetched once and shared by every panel.
+ * State borders, covering only the lines between mainland states (no coastlines).
+ * Fetched once and shared by every panel. A failed load isn't cached, so calling again retries.
  */
 export const loadAusLineLayers = () =>
-  (ausLineLayers ??= Promise.all([fetchJson('aus-roads.geo.json'), fetchJson('aus-states.geo.json')]).then(
-    ([roads, stateBorders]) => [
-      { id: 'roads', lines: roads, stroke: LINE_STROKE, strokeOpacity: LINE_OPACITY, strokeWidth: 0.5 },
+  (ausLineLayers ??= fetchJson('aus-states.geo.json')
+    .then((stateBorders): MapLineLayer[] => [
       { id: 'state-borders', lines: stateBorders, stroke: LINE_STROKE, strokeOpacity: LINE_OPACITY, strokeWidth: 1 }
-    ]
-  ));
+    ])
+    .catch(e => {
+      ausLineLayers = undefined;
+      throw e;
+    }));
 
 /* ---- Projecting ---- */
 

@@ -27,7 +27,7 @@
     alt?: string;
     /** Shown in place of the map. */
     error?: string;
-    /** Lines drawn over the map, e.g. state borders and roads. */
+    /** Lines drawn over the map, e.g. state borders. */
     lineLayers?: MapLineLayer[];
     /** Places labelled over the map, e.g. capital cities. */
     places?: Place[];
@@ -125,7 +125,7 @@
     margin: 0;
   }
 
-  /* Hidden until the picture arrives, so borders and roads never show over an empty panel. */
+  /* Hidden until the picture arrives, so borders never show over an empty panel. */
   .panel {
     position: relative;
     width: 100%;

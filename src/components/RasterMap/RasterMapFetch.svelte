@@ -22,7 +22,7 @@
     pixelWidth?: number;
     /** How far outside the viewport (CSS margin syntax) the render starts. */
     rootMargin?: string;
-    /** Lines drawn over the map, e.g. state borders and roads. */
+    /** Lines drawn over the map, e.g. state borders. */
     lineLayers?: MapLineLayer[];
     /** Places labelled over the map. */
     places?: Place[];
@@ -76,27 +76,38 @@
   $effect(() => () => clearTimeout(resizeTimer));
 
   const pixelWidth = $derived(fixedPixelWidth ?? choosePixelWidth(cssWidth, window.devicePixelRatio));
-  /** The panel's one fitted projection: the raster, land clip, borders and roads all draw in its pixel space. */
+  /** The panel's one fitted projection: the raster, land clip and borders all draw in its pixel space. */
   const layout = $derived(pixelWidth ? createRasterLayout(projection, clipTo, pixelWidth) : undefined);
 
   // ---- Data ----
 
+  /** Wait this long after a failed fetch before trying again. */
+  const FETCH_RETRY_MS = 5000;
+
   // 1. Preload: start fetching the GeoTIFF immediately, abort if the url changes.
+  // A failed fetch is usually a blip (offline, a slow CDN), so readers see nothing rather than an error:
+  // the panel stays blank and keeps retrying until the data arrives.
   $effect(() => {
     const controller = new AbortController();
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     buffer = imageUrl = error = undefined;
 
-    fetchGeotiff(url, controller.signal)
-      .then(data => {
-        buffer = data;
-      })
-      .catch(e => {
-        if (controller.signal.aborted) return;
-        error = `Could not load map data: ${e instanceof Error ? e.message : e}`;
-        console.error(`[isobands] fetch failed ${JSON.stringify({ url, error: String(e) })}`);
-      });
+    const load = () =>
+      fetchGeotiff(url, controller.signal)
+        .then(data => {
+          buffer = data;
+        })
+        .catch(e => {
+          if (controller.signal.aborted) return;
+          console.error(`[isobands] fetch failed, retrying ${JSON.stringify({ url, retryInMs: FETCH_RETRY_MS, error: String(e) })}`);
+          retryTimer = setTimeout(load, FETCH_RETRY_MS);
+        });
+    load();
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      clearTimeout(retryTimer);
+    };
   });
 
   // 2. Render: only once the data is ready AND the map is near the viewport. Re-runs on a new colour scale or

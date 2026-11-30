@@ -207,7 +207,7 @@ export const paintPixels = (
  * posted to a worker), the pixel size it was fitted to, and the boundary already projected with it.
  * The projection is fully determined by these, since fitting only sets scale and translate.
  *
- * Every layer of a panel draws in this layout's pixel space (the raster, the land clip, borders and roads),
+ * Every layer of a panel draws in this layout's pixel space (the raster, the land clip and borders),
  * so they can't drift apart: nothing is ever refitted at another size.
  */
 export type RasterLayout = {

@@ -46,12 +46,18 @@
 
   const places = CAPITAL_CITIES;
 
-  // ---- State borders and roads, drawn over every panel ----
-  // The maps render without them until they arrive; a failed load just leaves them off.
+  // ---- State borders, drawn over every panel ----
+  // The maps render without them until they arrive; a failed load leaves them off and retries.
+  const LINE_LAYERS_RETRY_MS = 5000;
   let lineLayers = $state.raw<MapLineLayer[]>([]);
-  loadAusLineLayers()
-    .then(layers => (lineLayers = layers))
-    .catch(e => console.error(`[isobands] line layers failed ${JSON.stringify({ error: String(e) })}`));
+  const loadLineLayers = () =>
+    loadAusLineLayers()
+      .then(layers => (lineLayers = layers))
+      .catch(e => {
+        console.error(`[isobands] line layers failed, retrying ${JSON.stringify({ retryInMs: LINE_LAYERS_RETRY_MS, error: String(e) })}`);
+        setTimeout(loadLineLayers, LINE_LAYERS_RETRY_MS);
+      });
+  loadLineLayers();
 
   // Props come from the hash at load and never change, so reading them once is intended.
   const filename = file ?? 'aus.tiff';
