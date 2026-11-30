@@ -4,6 +4,10 @@
 </script>
 
 <script lang="ts">
+  import { Symbol } from '@abcnews/components-dataviz';
+  import { ColourMode } from '@abcnews/palette';
+  import { colourScheme } from '../../lib/palettes.ts';
+
   interface Props {
     /** Place name, e.g. "Brisbane". */
     label: string;
@@ -23,11 +27,20 @@
   const SYMBOL_WIDTH = 6;
 
   const toLength = (value: number | string) => (typeof value === 'number' ? `${value}px` : value);
+
+  /**
+   * Light pages get a white dot with a black outline; dark pages a black dot with a white outline.
+   * The Symbol's `scheme` sets the outline colour for a symbol drawn *on* that scheme (light → white
+   * outline), so we pass the opposite scheme to get the outline we want.
+   */
+  const isDark = $derived(colourScheme.mode === ColourMode.Dark);
+  const symbolColour = $derived(isDark ? 'black' : 'white');
+  const symbolScheme = $derived(isDark ? 'light' : 'dark');
 </script>
 
 <!-- Decorative on a map that already has alt text, so hidden from screen readers like the lines. -->
 <div class="place-label" aria-hidden="true" data-align={align} style:left={toLength(x)} style:top={toLength(y)} style:--symbol-width="{SYMBOL_WIDTH}px">
-  <span class="symbol"></span>
+  <Symbol name="circle" variant="fill" width={SYMBOL_WIDTH} colour={symbolColour} scheme={symbolScheme} />
   {#if showText}
     <span class="text">{label}</span>
   {/if}
@@ -50,26 +63,6 @@
       flex-direction: row-reverse;
       transform: translate(calc(-100% + var(--symbol-width) / 2), -50%);
     }
-  }
-
-  /* ---- Symbol ----
-     Light pages: white dot, dark outline. Dark pages: black dot, white outline.
-     Plain CSS rather than the dataviz Symbol, so the colours don't depend on recolouring fetched artwork. */
-  .symbol {
-    --symbol-fill: #fff;
-    --symbol-outline: #000;
-    @media (prefers-color-scheme: dark) {
-      --symbol-fill: #000;
-      --symbol-outline: #fff;
-    }
-
-    flex: none;
-    box-sizing: border-box;
-    width: var(--symbol-width);
-    height: var(--symbol-width);
-    border: 1px solid var(--symbol-outline);
-    border-radius: 50%;
-    background: var(--symbol-fill);
   }
 
   /* ---- Text: "Marker Regular/sm" with the "LabelGlow" halo ---- */
