@@ -39,7 +39,14 @@
 </script>
 
 <!-- Decorative on a map that already has alt text, so hidden from screen readers like the lines. -->
-<div class="place-label" aria-hidden="true" data-align={align} style:left={toLength(x)} style:top={toLength(y)} style:--symbol-width="{SYMBOL_WIDTH}px">
+<div
+  class="place-label"
+  aria-hidden="true"
+  data-align={align}
+  style:left={toLength(x)}
+  style:top={toLength(y)}
+  style:--symbol-width="{SYMBOL_WIDTH}px"
+>
   <Symbol name="circle" variant="fill" width={SYMBOL_WIDTH} colour={symbolColour} scheme={symbolScheme} />
   {#if showText}
     <span class="text">{label}</span>
