@@ -28,10 +28,14 @@
 
 <figure bind:clientWidth={figureWidth}>
   {@render heading?.()}
-  <ul class:desktop={isDesktop} class:single={items.length === 1} style:grid-template-columns="repeat({columns}, minmax(0, 1fr))">
+  <ul
+    class:desktop={isDesktop}
+    class:single={items.length === 1}
+    style:grid-template-columns="repeat({columns}, minmax(0, 1fr))"
+  >
     {#each items as item (item.key)}
       <li>
-        {#if showLabels}<p>{item.label}</p>{/if}
+        {#if showLabels}<p class="small-multiples__label">{item.label}</p>{/if}
         {@render panel(item)}
       </li>
     {/each}
@@ -74,11 +78,11 @@
    * ABC "Text Regular" labels, colour inherited from the host page: 14px over small multiples,
    * 16px over a single big map. Always one line.
    */
-  li p {
+  .small-multiples__label {
     margin: 0 0 8px;
     font-family: abcsans, 'fallback sans', sans-serif;
     font-size: 14px;
-    font-weight: 400;
+    font-weight: bold;
     line-height: 1.5;
     text-align: center;
     white-space: nowrap;
