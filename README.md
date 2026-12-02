@@ -6,6 +6,15 @@ A project generated from [aunty](https://github.com/abcnews/aunty)'s `Svelte` pr
 
 Create a dev server: `npm run dev`.
 
+## Builder
+
+`builder/index.html` hosts two builders, picked with `?builder=` (see `src/components/Builder/routes.ts`):
+
+- `?builder=isobands` (default): `IsobandsBuilder`, for custom isoband maps from a GeoTIFF.
+- `?builder=weather`: `WeatherBuilder`, for configuring the weather iframe below and copying its URL.
+
+Each builder keeps its settings in the URL hash. Switching builder loads the page again, so only one builder's hash store runs at a time.
+
 ## iframe
 
 Configure with the URL hash, e.g. `#startOffset=1&days=6&hide=ATTRIBUTION`.
@@ -15,9 +24,9 @@ Configure with the URL hash, e.g. `#startOffset=1&days=6&hide=ATTRIBUTION`.
 - `days`: number of days. Defaults to 6.
 - `show`: `|`-separated list of `TITLE|LEGEND|DATES|ATTRIBUTION` to show; anything not listed is hidden.
 - `hide`: the same list, to hide instead.
-- `look`: `smooth` for a gradient. Defaults to stepped bands.
-- `min`, `max`: smooth look only, gradient end temperatures.
-- `file`: filename in each date's folder. Defaults to `aus.tiff`.
+- `look`: `smooth` for a gradient across the band thresholds (25 to 45°C). Defaults to stepped bands.
+- `region`: `world` for the global forecast on an Equal Earth map, without city dots or state borders. Defaults to Australia.
+- `file`: filename in each date's folder. Defaults to `aus.tiff`, or `global.tiff` for `region=world`.
 
 Each map is a LayerCake SVG: the raster picture (rendered in a worker, clipped to the land), then state borders, then an HTML layer of `PlaceLabel`s (places listed in `src/lib/places.ts`, the state and territory capitals). All layers share one fitted projection (`RasterLayout`).
 

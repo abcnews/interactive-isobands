@@ -2,7 +2,8 @@
   import { SequentialPalette, createContinuousScale } from '@abcnews/palette';
   import ausMd from '../../aus-md.json';
   import type { GeoJsonInput } from '../../lib/fastclip.ts';
-  import { DATA_BASE_URL, forecastTitle, formatFullDate, formatPanelDate, resolveDateRange } from '../../lib/forecastdates.ts';
+  import type { ProjectionId } from '../../lib/geo.ts';
+  import { DATA_BASE_URL, DEFAULT_FORECAST_DAYS, forecastTitle, formatFullDate, formatPanelDate, resolveDateRange } from '../../lib/forecastdates.ts';
   import { colourScheme, summerHeatColours, SUMMER_HEAT_THRESHOLDS } from '../../lib/palettes.ts';
   import { loadAusLineLayers, type MapLineLayer } from '../../lib/maplines.ts';
   import { CAPITAL_CITIES } from '../../lib/places.ts';
@@ -25,16 +26,15 @@
     show?: string | null;
     /** Items to hide, `|` separated, same names as `show`. Applied after `show`. */
     hide?: string | null;
-    /** Filename in each date's folder, holding continuous values. Defaults to `aus.tiff`. */
+    /** Filename in each date's folder, holding continuous values. Defaults to the region's file. */
     file?: string | null;
+    /** `world` for the global forecast; anything else (default) shows Australia. */
+    region?: string | null;
     /** `smooth` for a continuous gradient; anything else (default) gives stepped bands. */
     look?: string | null;
-    /** Smooth look only: temperatures at the ends of the gradient. Default to the first and last band thresholds. */
-    min?: string | null;
-    max?: string | null;
   };
 
-  let { start, startOffset, days, show, hide, file, look, min, max }: Props = $props();
+  let { start, startOffset, days, show, hide, file, look, region }: Props = $props();
 
   /** `TITLE|dates` → Set { 'TITLE', 'DATES' } */
   const parseItems = (list?: string | null) => new Set(list?.toUpperCase().split('|').map(item => item.trim()));
@@ -43,11 +43,29 @@
   const [shown, hidden] = [parseItems(show), parseItems(hide)];
   const isShown = (item: 'TITLE' | 'LEGEND' | 'DATES' | 'ATTRIBUTION') => (!show || shown.has(item)) && !hidden.has(item);
 
-  const ausClip = ausMd as GeoJsonInput;
+  // ---- Region ----
+  // Props come from the hash at load and never change, so reading them once is intended.
 
-  const places = CAPITAL_CITIES;
+  /**
+   * Australia: conic projection, the Australian land clip, capital cities and state borders.
+   * World: the global file on Equal Earth, clipped to the continents. Cities and borders are left off,
+   * as Australian capitals and states mean little on a world map.
+   */
+  const isWorld = region === 'world';
+  const projection: ProjectionId = isWorld ? 'equal-earth' : 'australia';
+  const filename = file ?? (isWorld ? 'global.tiff' : 'aus.tiff');
+  const places = isWorld ? [] : CAPITAL_CITIES;
+  const areaName = isWorld ? 'around the world' : 'across Australia';
 
-  // ---- State borders, drawn over every panel ----
+  /** The land clip. The world outline is ~200KB, so it's a separate chunk loaded only for world embeds. */
+  let clipTo = $state.raw<GeoJsonInput | undefined>(isWorld ? undefined : (ausMd as GeoJsonInput));
+  if (isWorld) {
+    import('../../world-sm.json')
+      .then(({ default: world }) => (clipTo = world as GeoJsonInput))
+      .catch(e => console.error(`[isobands] world outline failed ${JSON.stringify({ error: String(e) })}`));
+  }
+
+  // ---- State borders, drawn over every Australian panel ----
   // The maps render without them until they arrive; a failed load leaves them off and retries.
   const LINE_LAYERS_RETRY_MS = 5000;
   let lineLayers = $state.raw<MapLineLayer[]>([]);
@@ -58,14 +76,15 @@
         console.error(`[isobands] line layers failed, retrying ${JSON.stringify({ retryInMs: LINE_LAYERS_RETRY_MS, error: String(e) })}`);
         setTimeout(loadLineLayers, LINE_LAYERS_RETRY_MS);
       });
-  loadLineLayers();
+  if (!isWorld) loadLineLayers();
 
-  // Props come from the hash at load and never change, so reading them once is intended.
-  const filename = file ?? 'aus.tiff';
-  const gradientDomain: [number, number] = [
-    Number(min ?? SUMMER_HEAT_THRESHOLDS[0]),
-    Number(max ?? SUMMER_HEAT_THRESHOLDS.at(-1))
-  ];
+  // ---- Colours ----
+
+  /**
+   * The smooth gradient runs across the same thresholds as the bands (25 to 45°C). Fixed rather than
+   * configurable, because the legend's labels are the thresholds and must match the map.
+   */
+  const gradientDomain: [number, number] = [SUMMER_HEAT_THRESHOLDS[0], SUMMER_HEAT_THRESHOLDS.at(-1)!];
 
   /** Follows the parent's light/dark scheme; a new scale re-renders the map. */
   const colourScale = $derived(
@@ -87,10 +106,7 @@
   // Units on the last tick only, to keep the scale uncluttered: 25 30 35 40 45°C.
   const legendTicks = SUMMER_HEAT_THRESHOLDS.map((threshold, i, all) => (i === all.length - 1 ? `${threshold}°C` : `${threshold}`));
 
-  /** Default days shown, as 3 columns x 2 rows on desktop and 2 columns x 3 rows on mobile. */
-  const DEFAULT_DAYS = 6;
-
-  const dates = resolveDateRange({ start, startOffset, days, defaultDays: DEFAULT_DAYS });
+  const dates = resolveDateRange({ start, startOffset, days, defaultDays: DEFAULT_FORECAST_DAYS });
   const title = forecastTitle({ dates });
 
   const forecasts = dates.map(ymd => ({
@@ -123,8 +139,10 @@
   {/snippet}
 
   {#snippet panel(forecast)}
-    {@const alt = `Map of forecast maximum temperatures across Australia for ${formatFullDate(forecast.key)}`}
-    <RasterMapFetch {alt} projection="australia" clipTo={ausClip} url={forecast.url} {colourScale} {lineLayers} {places} {showPlaceNames} />
+    {@const alt = `Map of forecast maximum temperatures ${areaName} for ${formatFullDate(forecast.key)}`}
+    {#if clipTo}
+      <RasterMapFetch {alt} {projection} {clipTo} url={forecast.url} {colourScale} {lineLayers} {places} {showPlaceNames} />
+    {/if}
   {/snippet}
 
   {#snippet caption()}

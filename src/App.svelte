@@ -6,7 +6,7 @@
   // or evergreen from tomorrow: `#startOffset=1&days=6`.
   const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
   const viz = params.get('viz') ?? 'SmallMultiplesForecastTemp';
-  const [start, startOffset, days, show, hide, file, look, min, max] = [
+  const [start, startOffset, days, show, hide, file, look, region] = [
     'start',
     'startOffset',
     'days',
@@ -14,14 +14,13 @@
     'hide',
     'file',
     'look',
-    'min',
-    'max'
+    'region'
   ].map(name => params.get(name));
 </script>
 
 <TypographyProvider>
   {#if viz === 'SmallMultiplesForecastTemp'}
-    <SmallMultiplesForecastTemp {start} {startOffset} {days} {show} {hide} {file} {look} {min} {max} />
+    <SmallMultiplesForecastTemp {start} {startOffset} {days} {show} {hide} {file} {look} {region} />
   {:else}
     <p>Unknown viz: {viz}</p>
   {/if}

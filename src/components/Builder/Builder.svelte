@@ -1,37 +1,57 @@
 <script lang="ts">
   import { BuilderStyleRoot } from '@abcnews/components-builder';
-  import BuilderUi from './BuilderUi.svelte';
-  import FileLoader, { type LoadedData } from './FileLoader.svelte';
+  import { BUILDER_ROUTES, routeFromSearch, routeHref, type BuilderRouteId } from './routes.ts';
 
-  // $state.raw: the buffer is large, and deep proxies are slow.
-  let data = $state.raw<LoadedData>();
-  /** True while the user is swapping the data for something else. */
-  let changing = $state(false);
-  let loadError = $state<string>();
+  // Read once: changing route is a full page load (see routes.ts).
+  const route = routeFromSearch(window.location.search);
 
-  const handleLoad = (next: LoadedData) => {
-    data = next;
-    changing = false;
-    loadError = undefined;
+  /** Each builder is its own chunk, and only the current one loads (the isobands builder registers hash listeners on import). */
+  const ROUTE_COMPONENTS: Record<BuilderRouteId, () => Promise<{ default: import('svelte').Component }>> = {
+    isobands: () => import('./IsobandsBuilder/IsobandsBuilder.svelte'),
+    weather: () => import('./WeatherBuilder/WeatherBuilder.svelte')
   };
-
-  // The builder couldn't make sense of the file: drop it and go back to the loader.
-  const handleInvalid = (message: string) => {
-    data = undefined;
-    changing = false;
-    loadError = message;
-  };
-
+  const routeComponent = ROUTE_COMPONENTS[route]();
 </script>
 
 <BuilderStyleRoot>
-  {#if !data || changing}
-    <FileLoader error={loadError} onload={handleLoad} oncancel={data ? () => (changing = false) : undefined} />
-  {/if}
+  <!-- Sits in the sidebar's top padding, so it doesn't push either builder's layout around. -->
+  <nav class="builder-nav" aria-label="Builders">
+    {#each BUILDER_ROUTES as { id, label } (id)}
+      <a href={routeHref(id, window.location.href)} aria-current={id === route ? 'page' : undefined}>{label}</a>
+    {/each}
+  </nav>
 
-  <!-- Stays mounted while the loader is showing, so cancelling restores the user's range and colours. -->
-  {#if data && !changing}
-    <!-- Surfaces a render/init error on screen and in the console instead of leaving a blank page. -->
-    <BuilderUi {data} onchange={() => (changing = true)} oninvalid={handleInvalid} />
-  {/if}
+  {#await routeComponent then { default: RouteComponent }}
+    <RouteComponent />
+  {:catch e}
+    <p class="builder-error" role="alert">Could not load this builder: {e instanceof Error ? e.message : e}</p>
+  {/await}
 </BuilderStyleRoot>
+
+<style>
+  .builder-nav {
+    position: fixed;
+    top: 0.5rem;
+    right: 1rem;
+    z-index: 1;
+    display: flex;
+    gap: 1rem;
+    font-size: 0.85rem;
+
+    a {
+      color: inherit;
+      opacity: 0.7;
+    }
+
+    a[aria-current='page'] {
+      opacity: 1;
+      font-weight: 700;
+      text-decoration: none;
+    }
+  }
+
+  .builder-error {
+    margin: 4rem auto;
+    text-align: center;
+  }
+</style>

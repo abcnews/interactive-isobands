@@ -27,7 +27,7 @@
   // Preset data sources
   // ---------------------------------------------------------------------------
 
-  import { DATA_BASE_URL, availableDates, todayInSydney } from '../../lib/forecastdates.ts';
+  import { DATA_BASE_URL, availableDates, todayInSydney } from '../../../lib/forecastdates.ts';
 
   /** Every dataset is a temperature, so they all use the Summer heat preset. */
   const DATASETS = [{ id: 'ifs-t2m', label: 'ECMWF IFS, 2m temperature', preset: 'summer-heat' }];

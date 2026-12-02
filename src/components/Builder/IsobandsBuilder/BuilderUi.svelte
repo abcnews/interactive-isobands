@@ -15,9 +15,9 @@
     tidy,
     type Bbox,
     type ProjectionId
-  } from '../../lib/geo.ts';
-  import { OUT_OF_RANGE_COLOUR, summerHeatPalette } from '../../lib/palettes.ts';
-  import { booleanCodec, createHashStore, enumCodec, numberCodec, type HashSchema } from './hashstore.svelte.ts';
+  } from '../../../lib/geo.ts';
+  import { OUT_OF_RANGE_COLOUR, summerHeatPalette } from '../../../lib/palettes.ts';
+  import { booleanCodec, createHashStore, enumCodec, numberCodec, type HashSchema } from '../hashstore.svelte.ts';
 
   // Module scope: the store is created once (it registers window listeners), however many times this mounts.
 
@@ -155,9 +155,9 @@
   } from '@abcnews/components-builder';
   import { createContinuousScale, getNamedColour } from '@abcnews/palette';
   import type { FeatureCollection } from 'geojson';
-  import { createIsobandsInWorker } from '../../lib/createisobandsworker.ts';
-  import type { GeoJsonInput } from '../../lib/fastclip.ts';
-  import IsobandMap from '../IsobandMap/IsobandMap.svelte';
+  import { createIsobandsInWorker } from '../../../lib/createisobandsworker.ts';
+  import type { GeoJsonInput } from '../../../lib/fastclip.ts';
+  import IsobandMap from '../../IsobandMap/IsobandMap.svelte';
   import type { LoadedData, LoadedSettings } from './FileLoader.svelte';
 
   type Props = {
