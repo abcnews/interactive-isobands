@@ -220,8 +220,9 @@
     --pad: calc(var(--head) / 8);
     --head-size: calc(var(--head) + var(--pad)) 100%;
     --body: linear-gradient(#000, #000);
-    --head-end: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 12' preserveAspectRatio='none'%3E%3Cpath d='M0 0H1L8.2 5.4Q9 6 8.2 6.6L1 12H0Z'/%3E%3C/svg%3E");
-    --head-start: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 12' preserveAspectRatio='none'%3E%3Cpath d='M9 0H8L0.8 5.4Q0 6 0.8 6.6L8 12H9Z'/%3E%3C/svg%3E");
+    /* The tip is a curve that starts 2.6 units (of 9 wide) back along each diagonal; larger values round it more. */
+    --head-end: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 12' preserveAspectRatio='none'%3E%3Cpath d='M0 0H1L6.4 4.05Q9 6 6.4 7.95L1 12H0Z'/%3E%3C/svg%3E");
+    --head-start: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 12' preserveAspectRatio='none'%3E%3Cpath d='M9 0H8L2.6 4.05Q0 6 2.6 7.95L8 12H9Z'/%3E%3C/svg%3E");
   }
 
   .legend__track[data-continues='end'] {
