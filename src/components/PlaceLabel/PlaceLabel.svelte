@@ -4,10 +4,6 @@
 </script>
 
 <script lang="ts">
-  import { Symbol } from '@abcnews/components-dataviz';
-  import { ColourMode } from '@abcnews/palette';
-  import { colourScheme } from '../../lib/palettes.ts';
-
   interface Props {
     /** Place name, e.g. "Brisbane". */
     label: string;
@@ -17,25 +13,14 @@
     x: number | string;
     /** Vertical position of the symbol's centre, from the top of the nearest positioned ancestor. See `x`. */
     y: number | string;
-    /** Show the name beside the symbol. When false, only the symbol is drawn. */
-    showText?: boolean;
   }
 
-  let { label, align = 'right', x, y, showText = true }: Props = $props();
+  let { label, align = 'right', x, y }: Props = $props();
 
-  /** Drawn size of the round marker, in CSS px. */
+  /** Width of the dot `PlaceSymbols` draws in the map's SVG, in CSS px. The text leaves room for it. */
   const SYMBOL_WIDTH = 6;
 
   const toLength = (value: number | string) => (typeof value === 'number' ? `${value}px` : value);
-
-  /**
-   * Light pages get a white dot with a black outline; dark pages a black dot with a white outline.
-   * The Symbol's `scheme` sets the outline colour for a symbol drawn *on* that scheme (light → white
-   * outline), so we pass the opposite scheme to get the outline we want.
-   */
-  const isDark = $derived(colourScheme.mode === ColourMode.Dark);
-  const symbolColour = $derived(isDark ? 'black' : 'white');
-  const symbolScheme = $derived(isDark ? 'light' : 'dark');
 </script>
 
 <!-- Decorative on a map that already has alt text, so hidden from screen readers like the lines. -->
@@ -47,16 +32,15 @@
   style:top={toLength(y)}
   style:--symbol-width="{SYMBOL_WIDTH}px"
 >
-  <Symbol name="circle" variant="fill" width={SYMBOL_WIDTH} colour={symbolColour} scheme={symbolScheme} />
-  {#if showText}
-    <span class="text">{label}</span>
-  {/if}
+  <!-- Holds the dot's place, so the text sits beside it. -->
+  <span class="symbol-space"></span>
+  <span class="text">{label}</span>
 </div>
 
 <style>
   /* ---- Placement ----
-     The wrapper's top-left sits on (x, y); the transform moves the symbol's centre onto that point.
-     Left-aligned labels reverse the row, so the symbol is at the right end instead. */
+     The wrapper's top-left sits on (x, y); the transform moves the dot's centre onto that point.
+     Left-aligned labels reverse the row, so the dot is at the right end instead. */
   .place-label {
     position: absolute;
     display: flex;
@@ -70,6 +54,11 @@
       flex-direction: row-reverse;
       transform: translate(calc(-100% + var(--symbol-width) / 2), -50%);
     }
+  }
+
+  .symbol-space {
+    flex: none;
+    width: var(--symbol-width);
   }
 
   /* ---- Text: "Marker Regular/sm" with the "LabelGlow" halo ---- */

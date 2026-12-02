@@ -10,8 +10,11 @@ export type Place = {
   align: PlaceLabelAlign;
 };
 
-/** A place projected into the map, as percentages of the panel so labels track the SVG as it scales. */
-export type PositionedPlace = Place & { xPercent: number; yPercent: number };
+/**
+ * A place projected into the map. `x`/`y` are in the layout's pixel space, for symbols drawn in the SVG;
+ * the percentages are of the panel, so HTML labels track the SVG as it scales.
+ */
+export type PositionedPlace = Place & { x: number; y: number; xPercent: number; yPercent: number };
 
 /** State and territory capitals. Which side each name sits on is a design choice. */
 export const CAPITAL_CITIES: Place[] = [
@@ -56,5 +59,5 @@ export const positionPlaces = ({
   places.flatMap(place => {
     const [x, y] = projection([place.longitude, place.latitude]) ?? [];
     if (x === undefined || y === undefined) return [];
-    return [{ ...place, xPercent: (x / width) * 100, yPercent: (y / height) * 100 }];
+    return [{ ...place, x, y, xPercent: (x / width) * 100, yPercent: (y / height) * 100 }];
   });

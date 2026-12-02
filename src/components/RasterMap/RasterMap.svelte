@@ -15,6 +15,7 @@
   import PlaceLabel from '../PlaceLabel/PlaceLabel.svelte';
   import DataImage from './layers/DataImage.svelte';
   import LandClip from './layers/LandClip.svelte';
+  import PlaceSymbols from './layers/PlaceSymbols.svelte';
 
   interface Props {
     /** The panel's one fitted projection. Every layer draws in its pixel space. Undefined until the panel is measured. */
@@ -42,6 +43,7 @@
 
   const uid = $props.id();
   const clipId = `${uid}-land`;
+  const symbolShadowId = `${uid}-symbol-shadow`;
 
   const projection = $derived(layout ? projectionFromLayout(layout) : undefined);
   const lineProjection = $derived(lineLayers.length ? projection : undefined);
@@ -77,6 +79,9 @@
     measuredWidth = width;
     onresize?.(width);
   };
+
+  /** How much the viewBox is scaled down on screen; layers that must stay a fixed CSS size divide by it. 1 until measured. */
+  const layoutPixelsPerCssPixel = $derived(layout && measuredWidth > 0 ? layout.width / measuredWidth : 1);
 </script>
 
 <figure aria-busy={!imageUrl && !error} style:padding-inline="{gutterFor('left')}px {gutterFor('right')}px"
@@ -99,12 +104,15 @@
             {#if lineProjection}
               <MapLines projection={lineProjection} layers={lineLayers} />
             {/if}
+            {#if positionedPlaces.length}
+              <PlaceSymbols places={positionedPlaces} {layoutPixelsPerCssPixel} filterId={symbolShadowId} />
+            {/if}
           </Svg>
-          {#if positionedPlaces.length}
+          {#if showPlaceNames && positionedPlaces.length}
             <!-- HTML, not SVG, so the label text stays 14px at any panel size. -->
             <Html>
               {#each positionedPlaces as { name, align, xPercent, yPercent } (name)}
-                <PlaceLabel label={name} {align} x="{xPercent}%" y="{yPercent}%" showText={showPlaceNames} />
+                <PlaceLabel label={name} {align} x="{xPercent}%" y="{yPercent}%" />
               {/each}
             </Html>
           {/if}
