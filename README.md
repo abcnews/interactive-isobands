@@ -18,6 +18,7 @@ Configure with the URL hash, e.g. `#startOffset=1&days=6&hide=ATTRIBUTION`.
 - `look`: `smooth` for a gradient. Defaults to stepped bands.
 - `min`, `max`: smooth look only, gradient end temperatures.
 - `file`: filename in each date's folder. Defaults to `aus.tiff`.
+- `centreAttribution`: centre the attribution and balance its lines. Off by default; turn on with `#centreAttribution` or `centreAttribution=1`.
 
 Each map is a LayerCake SVG: the raster picture (rendered in a worker, clipped to the land), then state borders, then an HTML layer of `PlaceLabel`s (places listed in `src/lib/places.ts`, the state and territory capitals). All layers share one fitted projection (`RasterLayout`).
 

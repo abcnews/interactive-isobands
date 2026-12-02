@@ -17,11 +17,15 @@
     'min',
     'max'
   ].map(name => params.get(name));
+
+  /** A flag is on when present without a value (`#centreAttribution`) or set to `1`/`true`. Off when absent. */
+  const readFlag = (name: string) => ['', '1', 'true'].includes(params.get(name)?.toLowerCase() ?? 'absent');
+  const centreAttribution = readFlag('centreAttribution');
 </script>
 
 <TypographyProvider>
   {#if viz === 'SmallMultiplesForecastTemp'}
-    <SmallMultiplesForecastTemp {start} {startOffset} {days} {show} {hide} {file} {look} {min} {max} />
+    <SmallMultiplesForecastTemp {start} {startOffset} {days} {show} {hide} {file} {look} {min} {max} {centreAttribution} />
   {:else}
     <p>Unknown viz: {viz}</p>
   {/if}
