@@ -4,14 +4,12 @@
   interface Props {
     /** Attribution text and links */
     children: Snippet;
-    /** Centre the text and balance its line lengths. Off by default, as attributions normally sit left-aligned. */
-    centre?: boolean;
   }
 
-  let { children, centre = false }: Props = $props();
+  let { children }: Props = $props();
 </script>
 
-<p class="abc-attribution" class:abc-attribution--centre={centre}>{@render children()}</p>
+<p class="abc-attribution">{@render children()}</p>
 
 <style>
   /* ABC "Text Regular/xs"; colours are inherited so the host page controls them. */
@@ -32,10 +30,5 @@
     :global(a:hover) {
       text-decoration: underline;
     }
-  }
-
-  .abc-attribution--centre {
-    text-align: center;
-    text-wrap: balance;
   }
 </style>

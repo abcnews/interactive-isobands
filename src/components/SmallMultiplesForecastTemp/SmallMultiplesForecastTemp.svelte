@@ -32,11 +32,9 @@
     /** Smooth look only: temperatures at the ends of the gradient. Default to the first and last band thresholds. */
     min?: string | null;
     max?: string | null;
-    /** Centre the attribution and balance its lines. Off by default. */
-    centreAttribution?: boolean;
   };
 
-  let { start, startOffset, days, show, hide, file, look, min, max, centreAttribution = false }: Props = $props();
+  let { start, startOffset, days, show, hide, file, look, min, max }: Props = $props();
 
   /** `TITLE|dates` → Set { 'TITLE', 'DATES' } */
   const parseItems = (list?: string | null) => new Set(list?.toUpperCase().split('|').map(item => item.trim()));
@@ -131,7 +129,7 @@
 
   {#snippet caption()}
     {#if isShown('ATTRIBUTION')}
-      <ABCAttribution centre={centreAttribution}>
+      <ABCAttribution>
         Source: <a href="https://www.ecmwf.int/en/forecasts/datasets">ECMWF</a>, © {new Date().getFullYear()} ECMWF,
         <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modified into contour bands. ECMWF accepts
         no liability for errors, omissions, availability or loss from use.
