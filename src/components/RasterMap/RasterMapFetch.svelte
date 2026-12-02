@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { devicePixelRatio } from 'svelte/reactivity/window';
   import { fetchGeotiff } from '../../lib/fetchgeotiff.ts';
   import type { GeoJsonInput } from '../../lib/fastclip.ts';
   import type { ProjectionId } from '../../lib/geo.ts';
@@ -18,7 +20,7 @@
     clipTo: GeoJsonInput;
     /** Turns interpolated values into colours: stepped for an isoband look, gradient for a smooth one. */
     colourScale: ColourScale;
-    /** Fixed pixel width. By default it follows the panel's on-screen width times the device pixel ratio. */
+    /** Fixed pixel width. By default it follows the panel's on-screen width times the device pixel ratio (at least 1.5). */
     pixelWidth?: number;
     /** How far outside the viewport (CSS margin syntax) the render starts. */
     rootMargin?: string;
@@ -55,27 +57,44 @@
   const nominalLayout = $derived(createRasterLayout(projection, clipTo, NOMINAL_WIDTH));
   const aspectRatio = $derived(nominalLayout ? nominalLayout.width / nominalLayout.height : 4 / 3);
 
-  /** Wait this long after the last resize before re-rendering, so dragging a window doesn't queue a render per step. */
+  /** Wait this long after the last growth before re-rendering, so dragging a window or zooming doesn't queue a render per step. */
   const RESIZE_DEBOUNCE_MS = 250;
 
-  /** Widest on-screen width of the panel so far, in CSS pixels; 0 until measured. */
-  let cssWidth = $state(0);
+  type RenderSize = { cssWidth: number; pixelRatio: number };
+
+  /** Largest on-screen width (CSS pixels) and device pixel ratio the picture is rendered for; width 0 until measured. */
+  // Seeded with the current ratio so the first render is already the right size, not re-rendered a moment later.
+  const initialSize: RenderSize = { cssWidth: 0, pixelRatio: devicePixelRatio.current ?? 1 };
+  let renderSize = $state.raw(initialSize);
+  /** Largest size seen so far, including growth still waiting out the debounce. */
+  let pendingSize = initialSize;
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;
 
-  /** Grow-only: a too-big picture scales down sharply, so only growing (debounced) triggers a re-render. */
-  const updateCssWidth = (measured: number) => {
-    if (measured <= cssWidth) return;
+  /**
+   * Grow-only, for both width and pixel ratio: a too-big picture scales down cleanly, so only growing
+   * triggers a re-render. The first measurement applies at once; later growth is debounced.
+   */
+  const growRenderSize = ({ cssWidth = 0, pixelRatio = 0 }: Partial<RenderSize>) => {
+    if (cssWidth <= pendingSize.cssWidth && pixelRatio <= pendingSize.pixelRatio) return;
+    pendingSize = {
+      cssWidth: Math.max(pendingSize.cssWidth, cssWidth),
+      pixelRatio: Math.max(pendingSize.pixelRatio, pixelRatio)
+    };
     clearTimeout(resizeTimer);
-    if (!cssWidth) {
-      cssWidth = measured;
-      return;
-    }
-    resizeTimer = setTimeout(() => (cssWidth = Math.max(cssWidth, measured)), RESIZE_DEBOUNCE_MS);
+    const commit = () => (renderSize = pendingSize);
+    if (!renderSize.cssWidth) return commit();
+    resizeTimer = setTimeout(commit, RESIZE_DEBOUNCE_MS);
   };
+
+  // Follows the screen's pixel ratio, which changes with browser zoom or moving the window to another monitor.
+  $effect(() => {
+    const pixelRatio = devicePixelRatio.current ?? 1;
+    untrack(() => growRenderSize({ pixelRatio }));
+  });
 
   $effect(() => () => clearTimeout(resizeTimer));
 
-  const pixelWidth = $derived(fixedPixelWidth ?? choosePixelWidth(cssWidth, window.devicePixelRatio));
+  const pixelWidth = $derived(fixedPixelWidth ?? choosePixelWidth(renderSize.cssWidth, renderSize.pixelRatio));
   /** The panel's one fitted projection: the raster, land clip and borders all draw in its pixel space. */
   const layout = $derived(pixelWidth ? createRasterLayout(projection, clipTo, pixelWidth) : undefined);
 
@@ -142,5 +161,5 @@
 </script>
 
 <div {@attach inview(rootMargin, () => (near = true))}>
-  <RasterMap {layout} {aspectRatio} {imageUrl} {alt} {error} {lineLayers} {places} {showPlaceNames} onresize={updateCssWidth} />
+  <RasterMap {layout} {aspectRatio} {imageUrl} {alt} {error} {lineLayers} {places} {showPlaceNames} onresize={cssWidth => growRenderSize({ cssWidth })} />
 </div>

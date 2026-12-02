@@ -282,15 +282,22 @@ const STEP = 100;
 const MIN_PIXEL_WIDTH = 200;
 /** Past this the extra detail isn't worth the render cost for a small multiple. */
 const MAX_PIXEL_WIDTH = 1600;
+/**
+ * Lowest render scale, whatever the screen. Band edges are hard pixel steps, which show plainly on 1x
+ * screens; rendering a little larger and letting the browser scale down softens them. 1.5 rather than 2
+ * keeps the extra cost to ~2.25x the pixels, and only on screens below this ratio.
+ */
+const MIN_RENDER_SCALE = 1.5;
 
 /**
- * The canvas width that matches an element's on-screen size: CSS pixels times the device pixel ratio,
- * rounded up to the nearest step (a slightly large canvas stays sharp, a slightly small one goes soft).
- * Returns undefined until the element has been measured.
+ * The canvas width that matches an element's on-screen size: CSS pixels times the device pixel ratio
+ * (at least `MIN_RENDER_SCALE`), rounded up to the nearest step (a slightly large canvas stays sharp,
+ * a slightly small one goes soft). Returns undefined until the element has been measured.
  */
 export const choosePixelWidth = (cssWidth: number, devicePixelRatio = 1): number | undefined => {
   if (!(cssWidth > 0)) return undefined;
-  const wanted = Math.ceil((cssWidth * (devicePixelRatio > 0 ? devicePixelRatio : 1)) / STEP) * STEP;
+  const renderScale = Math.max(MIN_RENDER_SCALE, devicePixelRatio > 0 ? devicePixelRatio : 1);
+  const wanted = Math.ceil((cssWidth * renderScale) / STEP) * STEP;
   return Math.min(MAX_PIXEL_WIDTH, Math.max(MIN_PIXEL_WIDTH, wanted));
 };
 

@@ -133,9 +133,14 @@ describe('choosePixelWidth', () => {
   });
 
   it('scales by device pixel ratio and rounds up to a step', () => {
-    assert.equal(choosePixelWidth(230, 1), 300);
     assert.equal(choosePixelWidth(230, 2), 500);
-    assert.equal(choosePixelWidth(300, 1), 300);
+    assert.equal(choosePixelWidth(300, 2), 600);
+  });
+
+  it('renders at least 1.5x on low pixel ratio screens', () => {
+    assert.equal(choosePixelWidth(230, 1), 400);
+    assert.equal(choosePixelWidth(200, 1), 300);
+    assert.equal(choosePixelWidth(200, 1.25), 300);
   });
 
   it('gives near-identical panels the same width', () => {
@@ -148,7 +153,7 @@ describe('choosePixelWidth', () => {
   });
 
   it('treats a bad pixel ratio as 1', () => {
-    assert.equal(choosePixelWidth(230, 0), 300);
+    assert.equal(choosePixelWidth(230, 0), choosePixelWidth(230, 1));
   });
 });
 
