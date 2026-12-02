@@ -6,6 +6,8 @@
    * Local changes:
    * - A soft shadow around the main track (arrowheads included), matching the land shadow on the maps.
    *   See `.legend__track-shadow`.
+   * - The 1px gap between swatches is a solid white/black divider (the track's background), so the
+   *   shadow doesn't show between swatches. Override with `--legend-divider-colour`.
    *
    * Re-apply these changes if you update from the upstream component.
    */
@@ -201,8 +203,16 @@
 
   .legend__track {
     height: 100%;
-    /* Gap between swatches; the page shows through */
+    /*
+     * Gap between swatches, filled by the track's background so it reads as a solid divider:
+     * white on light pages, black on dark ones (matching the page). A see-through gap would let
+     * the drop shadow show between swatches.
+     */
     column-gap: var(--segment-gap);
+    background-color: var(--legend-divider-colour, #fff);
+    @media (prefers-color-scheme: dark) {
+      background-color: var(--legend-divider-colour, #000);
+    }
     /* Clips the first and last swatch (or the gradient) to rounded ends */
     overflow: hidden;
     border-radius: var(--legend-radius, 4px);
