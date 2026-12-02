@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { ModularLegend } from '@abcnews/components-dataviz';
   import { SequentialPalette, createContinuousScale } from '@abcnews/palette';
   import ausMd from '../../aus-md.json';
   import type { GeoJsonInput } from '../../lib/fastclip.ts';
@@ -11,6 +10,7 @@
   import { DESKTOP, useIframeBreakpoint } from '../../lib/useIframeBreakpoint.svelte.ts';
   import ABCAttribution from '../ABCAttribution/ABCAttribution.svelte';
   import ABCHeading from '../ABCHeading/ABCHeading.svelte';
+  import ModularLegend from '../ModularLegend/ModularLegend.svelte';
   import RasterMapFetch from '../RasterMap/RasterMapFetch.svelte';
   import SmallMultiples from '../SmallMultiples/SmallMultiples.svelte';
 
