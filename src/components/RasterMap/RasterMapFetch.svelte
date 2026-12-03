@@ -5,16 +5,12 @@
   import type { GeoJsonInput } from '../../lib/fastclip.ts';
   import type { ProjectionId } from '../../lib/geo.ts';
   import { inview } from '../../lib/inview.ts';
+  import { describeError, logDebug, logError, logWarning } from '../../lib/log.ts';
   import type { MapLineLayer } from '../../lib/maplines.ts';
   import type { Place } from '../../lib/places.ts';
-  import {
-    choosePixelWidth,
-    createRasterLayout,
-    renderRasterInWorker,
-    samplePointsInWorker,
-    type ColourScale,
-    type PointValue
-  } from '../../lib/rastergrid.ts';
+  import { choosePixelWidth, createRasterLayout, type ColourScale, type PointValue } from '../../lib/rastergrid.ts';
+  import { getRasterWorkerStatus, renderRasterInWorker, samplePointsInWorker } from '../../lib/rastergridworker.ts';
+  import { markFirstMapDrawn } from './firstmapdrawn.ts';
   import RasterMap from './RasterMap.svelte';
 
   interface Props {
@@ -59,6 +55,15 @@
   let buffer = $state.raw<ArrayBuffer>();
   let imageUrl = $state<string>();
   let error = $state<string>();
+
+  // ---- Diagnostics ----
+  // Plain variables, not state: only read by the watchdog and logs.
+
+  /** How long a panel may go without drawing before the watchdog logs its state. */
+  const WATCHDOG_MS = 15_000;
+  let fetchAttempts = 0;
+  /** The latest fetch or render error, for the watchdog. */
+  let lastProblem: string | undefined;
 
   // ---- Panel size ----
 
@@ -120,17 +125,24 @@
     const controller = new AbortController();
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     buffer = imageUrl = error = undefined;
+    fetchAttempts = 0;
 
-    const load = () =>
-      fetchGeotiff(url, controller.signal)
+    const load = () => {
+      const startedAt = performance.now();
+      fetchAttempts++;
+      logDebug('fetch started', { url, attempt: fetchAttempts });
+      return fetchGeotiff(url, controller.signal)
         .then(data => {
           buffer = data;
+          logDebug('fetch done', { url, bytes: data.byteLength, ms: Math.round(performance.now() - startedAt) });
         })
         .catch(e => {
           if (controller.signal.aborted) return;
-          console.error(`[isobands] fetch failed, retrying ${JSON.stringify({ url, retryInMs: FETCH_RETRY_MS, error: String(e) })}`);
+          lastProblem = `fetch: ${describeError(e)}`;
+          logError('fetch failed, retrying', { url, attempt: fetchAttempts, retryInMs: FETCH_RETRY_MS, error: describeError(e) });
           retryTimer = setTimeout(load, FETCH_RETRY_MS);
         });
+    };
     load();
 
     return () => {
@@ -145,15 +157,22 @@
     if (!near || !buffer || !layout) return;
     const [data, currentLayout, scale] = [buffer, layout, colourScale];
     let stale = false;
+    const startedAt = performance.now();
+    logDebug('render started', { url, pixelWidth: currentLayout.width });
 
     renderRasterInWorker(data, currentLayout, scale)
-      .then(({ blob }) => {
-        if (!stale) imageUrl = URL.createObjectURL(blob);
+      .then(({ blob, reusedSampleMap }) => {
+        if (stale) return;
+        imageUrl = URL.createObjectURL(blob);
+        const details = { url, pixelWidth: currentLayout.width, reusedSampleMap, ms: Math.round(performance.now() - startedAt) };
+        logDebug('render done', details);
+        markFirstMapDrawn(details);
       })
       .catch(e => {
         if (stale) return;
+        lastProblem = `render: ${describeError(e)}`;
         error = `Could not render map: ${e instanceof Error ? e.message : e}`;
-        console.error(`[isobands] raster render failed ${JSON.stringify({ url, error: String(e) })}`);
+        logError('render failed', { url, error: describeError(e), workers: getRasterWorkerStatus() });
       });
 
     return () => {
@@ -173,12 +192,35 @@
         if (!stale) report(values);
       })
       .catch(e => {
-        if (!stale) console.error(`[isobands] place sampling failed ${JSON.stringify({ url, error: String(e) })}`);
+        if (!stale) logError('place sampling failed', { url, error: describeError(e) });
       });
 
     return () => {
       stale = true;
     };
+  });
+
+  // 5. Watchdog: if the panel hasn't drawn after a while, log where it's waiting. One line that says which
+  // step never finished: the fetch, the size measurement, scrolling near, or the worker.
+  $effect(() => {
+    const timer = setTimeout(() => {
+      if (imageUrl || error) return;
+      const details = {
+        url,
+        afterMs: WATCHDOG_MS,
+        hasData: !!buffer,
+        fetchAttempts,
+        lastProblem,
+        measuredCssWidth: renderSize.cssWidth,
+        hasLayout: !!layout,
+        nearViewport: near,
+        workers: getRasterWorkerStatus()
+      };
+      // A panel the reader hasn't scrolled to is expected to wait; anything else is stuck.
+      if (buffer && !near) return logDebug('map waiting to scroll into view', details);
+      logWarning('map not drawn yet', details);
+    }, WATCHDOG_MS);
+    return () => clearTimeout(timer);
   });
 
   // 4. Free each picture once it's replaced or the panel goes away.
@@ -190,6 +232,11 @@
   });
 </script>
 
-<div {@attach inview(rootMargin, () => (near = true))}>
+<div
+  {@attach inview(rootMargin, () => {
+    near = true;
+    logDebug('map near viewport', { url });
+  })}
+>
   <RasterMap {layout} {aspectRatio} {imageUrl} {alt} {error} {lineLayers} {places} {showPlaceNames} onresize={cssWidth => growRenderSize({ cssWidth })} />
 </div>

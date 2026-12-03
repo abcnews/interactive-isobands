@@ -5,6 +5,51 @@
     <link rel="icon" type="image/svg+xml" href="src/assets/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark light" />
+    <script>
+      // Boot diagnostics. A plain inline script, so it runs before (and even without) the app's module:
+      // it can report a module that fails to load, is blocked, throws, or never mounts. Same line format as src/lib/log.ts.
+      (() => {
+        const BOOT_WATCHDOG_MS = 15000;
+        const format = (message, details) =>
+          `[isobands] +${Math.round(performance.now())}ms ${message}${details === undefined ? '' : ` ${JSON.stringify(details)}`}`;
+        const info = (message, details) => console.info(format(message, details));
+        const warn = (message, details) => console.warn(format(message, details));
+        const describe = value => (value instanceof Error ? `${value.name}: ${value.message}` : String(value));
+
+        info('html loaded', { url: location.href, readyState: document.readyState });
+
+        // Capture phase: resource failures (a module chunk, a stylesheet) don't bubble, and arrive with the element as target.
+        window.addEventListener(
+          'error',
+          event => {
+            const target = event.target;
+            if (target && target !== window) {
+              return warn('resource failed to load', { tag: target.tagName, url: target.src || target.href });
+            }
+            warn('uncaught error', { message: event.message, source: event.filename, line: event.lineno, column: event.colno });
+          },
+          true
+        );
+        window.addEventListener('unhandledrejection', event => warn('unhandled promise rejection', { reason: describe(event.reason) }));
+        window.addEventListener('securitypolicyviolation', event =>
+          warn('blocked by content security policy', { blocked: event.blockedURI, directive: event.violatedDirective })
+        );
+        document.addEventListener('DOMContentLoaded', () => info('DOMContentLoaded'));
+        window.addEventListener('load', () => info('window load'));
+
+        // If nothing has mounted by now, report how far loading got.
+        setTimeout(() => {
+          const mountEl = document.querySelector('[data-mount]');
+          if (mountEl && mountEl.childElementCount) return;
+          warn('app has not mounted', {
+            afterMs: BOOT_WATCHDOG_MS,
+            readyState: document.readyState,
+            visibility: document.visibilityState,
+            stagesReached: window.__ISOBANDS_STAGES__ || []
+          });
+        }, BOOT_WATCHDOG_MS);
+      })();
+    </script>
     <script src="src/iframe.ts" type="module"></script>
     <title>interactive-isobands</title>
   </head>

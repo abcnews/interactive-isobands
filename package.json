@@ -48,12 +48,12 @@
     "@turf/turf": "^7.4.0",
     "@turf/union": "^7.4.0",
     "clipper-lib": "^6.4.2",
+    "comlink": "^4.4.2",
     "d3-color": "^3.1.0",
     "d3-contour": "^4.0.2",
     "d3-geo": "^3.1.1",
     "geotiff": "^3.0.5",
-    "layercake": "^11.0.0",
-    "workiq": "^1.0.0"
+    "layercake": "^11.0.0"
   },
   "contributors": [
     {

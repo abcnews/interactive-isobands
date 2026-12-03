@@ -3,8 +3,9 @@
   import ausMd from '../../aus-md.json';
   import type { GeoJsonInput } from '../../lib/fastclip.ts';
   import type { ProjectionId } from '../../lib/geo.ts';
-  import { DATA_BASE_URL, DEFAULT_FORECAST_DAYS, forecastTitle, formatFullDate, formatPanelDate, resolveDateRange } from '../../lib/forecastdates.ts';
+  import { DATA_BASE_URL, DEFAULT_FORECAST_DAYS, forecastTitle, formatFullDate, formatPanelDate, resolveDateRange, todayInSydney } from '../../lib/forecastdates.ts';
   import { colourScheme, summerHeatColours, SUMMER_HEAT_THRESHOLDS } from '../../lib/palettes.ts';
+  import { describeError, logDebug, logError, logStage, logWarning } from '../../lib/log.ts';
   import { loadAusLineLayers, type MapLineLayer } from '../../lib/maplines.ts';
   import { CAPITAL_CITIES } from '../../lib/places.ts';
   import { createGradientScale, createSteppedScale, type PointValue } from '../../lib/rastergrid.ts';
@@ -64,7 +65,7 @@
   if (isWorld) {
     import('../../world-sm.json')
       .then(({ default: world }) => (clipTo = world as GeoJsonInput))
-      .catch(e => console.error(`[isobands] world outline failed ${JSON.stringify({ error: String(e) })}`));
+      .catch(e => logError('world outline failed', { error: describeError(e) }));
   }
 
   // ---- State borders, drawn over every Australian panel ----
@@ -73,9 +74,12 @@
   let lineLayers = $state.raw<MapLineLayer[]>([]);
   const loadLineLayers = () =>
     loadAusLineLayers()
-      .then(layers => (lineLayers = layers))
+      .then(layers => {
+        lineLayers = layers;
+        logDebug('state borders loaded');
+      })
       .catch(e => {
-        console.error(`[isobands] line layers failed, retrying ${JSON.stringify({ retryInMs: LINE_LAYERS_RETRY_MS, error: String(e) })}`);
+        logError('state borders failed, retrying', { retryInMs: LINE_LAYERS_RETRY_MS, error: describeError(e) });
         setTimeout(loadLineLayers, LINE_LAYERS_RETRY_MS);
       });
   if (!isWorld) loadLineLayers();
@@ -116,6 +120,10 @@
     label: formatPanelDate(ymd),
     url: `${DATA_BASE_URL}/ifs-t2m/${ymd}/${filename}`
   }));
+
+  // The raw hash params are logged by App; this logs what they resolved to.
+  logStage('forecast panels resolved', { region: isWorld ? 'world' : 'australia', panels: forecasts.map(({ url }) => url) });
+  if (!forecasts.length) logWarning('no forecast dates to show', { today: todayInSydney() });
 
   /** Small multiples are too small for city names, so they only get the dots; a single map gets both. */
   const showPlaceNames = forecasts.length === 1;

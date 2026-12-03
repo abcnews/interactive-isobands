@@ -1,5 +1,6 @@
 import { geoPath, type GeoProjection } from 'd3-geo';
 import type { GeoJSON } from 'geojson';
+import { withAbortTimeout } from './timeout.ts';
 
 /* ---- Types ---- */
 
@@ -33,8 +34,12 @@ const publicFileUrl = (filename: string) =>
 /** Held in a variable so Vite doesn't treat `new URL(…, import.meta.url)` as a src asset and glob `src/` for it. */
 const moduleUrl = import.meta.url;
 
+/** Time limit for the borders file, so a stalled request fails into the caller's retry instead of waiting forever. */
+const FETCH_TIMEOUT_MS = 20_000;
+
 const fetchJson = (filename: string): Promise<GeoJSON> =>
-  fetch(publicFileUrl(filename)).then(response => {
+  withAbortTimeout({ timeoutMs: FETCH_TIMEOUT_MS }, async signal => {
+    const response = await fetch(publicFileUrl(filename), { signal });
     if (!response.ok) throw new Error(`${response.status} ${response.statusText} for ${filename}`);
     return response.json();
   });

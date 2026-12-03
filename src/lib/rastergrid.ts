@@ -2,7 +2,6 @@ import { rgb } from 'd3-color';
 import type { GeoProjection } from 'd3-geo';
 import type { FeatureCollection, MultiPolygon } from 'geojson';
 import { fromArrayBuffer } from 'geotiff';
-import { WorkerHost } from 'workiq';
 import type { GeoJsonInput } from './fastclip.ts';
 import {
   PROJECTION_BUILDERS,
@@ -12,12 +11,11 @@ import {
   preparePolygon,
   type ProjectionId
 } from './geo.ts';
-import type { RenderRasterJob, SamplePointsJob } from './rastergrid.worker.ts';
 
 /*
  * Raster grids: reading a GeoTIFF, and drawing it as smooth, projected, colour-mapped pixels.
  * For each output pixel we invert the projection to a grid position, interpolate the grid there, and look the
- * value up in a colour scale. Rendering runs in one worker and comes back as a PNG. The picture fills the
+ * value up in a colour scale. Rendering runs in one worker (see `rastergridworker.ts`) and comes back as a PNG. The picture fills the
  * layout's whole rectangle: the page crops it to the land with an SVG clip path (see `boundaryPath`).
  */
 
@@ -377,54 +375,4 @@ export const createRasterLayout = (projectionId: ProjectionId, clip: GeoJsonInpu
   return layout;
 };
 
-/* -------- Worker -------- */
-
-/**
- * One worker, not a pool. The pixel-to-grid map is most of a cold job and is the same for every panel,
- * so a single worker builds it once and reuses it, and pays the module start-up once. The total work
- * for a set of panels is small, so a pool would mostly repeat that shared work.
- */
-let host: WorkerHost | undefined;
-
-const getHost = () =>
-  (host ??= new WorkerHost({
-    workers: [new Worker(new URL('./rastergrid.worker.ts', import.meta.url), { type: 'module' })],
-    logLevel: 'error'
-  }));
-
-/** workiq rejects with the worker's error message rather than an Error. */
-const toError = (message: unknown): never => {
-  throw message instanceof Error ? message : new Error(String(message));
-};
-
-/**
- * Paints a GeoTIFF as a PNG (`layout.width` x `layout.height`) in the worker. Jobs queue and can't be
- * cancelled: callers should ignore stale results.
- * The buffer is copied before being transferred, so the caller's ArrayBuffer stays usable.
- */
-export const renderRasterInWorker = async (
-  tiff: ArrayBuffer,
-  layout: RasterLayout,
-  colourScale: ColourScale
-): Promise<RenderedImage> => {
-  if (typeof Worker === 'undefined') {
-    const { pixels, reusedSampleMap } = await renderRasterPixels(tiff, layout, colourScale);
-    return { blob: await encodePng(pixels, layout.width, layout.height), reusedSampleMap };
-  }
-
-  const buffer = tiff.slice(0);
-  const job: RenderRasterJob = { buffer, layout, colourScale };
-  return getHost().push<RenderedImage>('renderRaster', job, { transferList: [buffer] }).catch(toError);
-};
-
-/**
- * Samples a GeoTIFF at each point in the worker, so parsing the file stays off the main thread.
- * Same queue and buffer copying as `renderRasterInWorker`.
- */
-export const samplePointsInWorker = async (tiff: ArrayBuffer, points: readonly SamplePoint[]): Promise<PointValue[]> => {
-  if (typeof Worker === 'undefined') return samplePointsFromTiff(tiff, points);
-
-  const buffer = tiff.slice(0);
-  const job: SamplePointsJob = { buffer, points: [...points] };
-  return getHost().push<PointValue[]>('samplePoints', job, { transferList: [buffer] }).catch(toError);
-};
+// Worker jobs live in `rastergridworker.ts`, and the worker's API in `rastergrid.api.ts`.
