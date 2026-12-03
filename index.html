@@ -10,8 +10,14 @@
       // it can report a module that fails to load, is blocked, throws, or never mounts. Same line format as src/lib/log.ts.
       (() => {
         const BOOT_WATCHDOG_MS = 15000;
+        // A random five letter ID for this iframe, so lines from several embeds on one page can be told apart.
+        // Set here first so src/lib/log.ts reuses it.
+        const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
+        const frameId = (window.__ISOBANDS_FRAME_ID__ =
+          window.__ISOBANDS_FRAME_ID__ ||
+          Array.from({ length: 5 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join(''));
         const format = (message, details) =>
-          `[isobands] +${Math.round(performance.now())}ms ${message}${details === undefined ? '' : ` ${JSON.stringify(details)}`}`;
+          `[isobands] [${frameId}] +${Math.round(performance.now())}ms ${message}${details === undefined ? '' : ` ${JSON.stringify(details)}`}`;
         const info = (message, details) => console.info(format(message, details));
         const warn = (message, details) => console.warn(format(message, details));
         const describe = value => (value instanceof Error ? `${value.name}: ${value.message}` : String(value));

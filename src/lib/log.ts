@@ -2,7 +2,7 @@
  * @file
  * Console logging for diagnosing embeds that stay blank in the wild.
  *
- * Every line starts `[isobands] +<ms since page start>` and carries its details as one JSON string, so a
+ * Every line starts `[isobands] [<frame ID>] +<ms since page start>` and carries its details as one JSON string, so a
  * reader's console export can be filtered and copied. Milestones, warnings and errors always log, as they
  * are few and are what a bug report needs. Per-panel detail only logs with `debug=1` in the hash or query.
  */
@@ -17,7 +17,18 @@ declare global {
     /** Milestones reached so far, read by the boot watchdog in index.html to show where loading stopped. */
     __ISOBANDS_STAGES__?: string[];
   }
+  /** Random five letter ID for this frame. Set by the boot script in index.html, or here when that didn't run. */
+  var __ISOBANDS_FRAME_ID__: string | undefined;
 }
+
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
+const createFrameId = () => Array.from({ length: 5 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
+
+/**
+ * Tells apart the lines from several embeds on one page, which all share the parent's console.
+ * Shared with index.html's boot script through a global, so every line from one iframe has the same ID.
+ */
+export const frameId = (globalThis.__ISOBANDS_FRAME_ID__ ??= createFrameId());
 
 export const isDebugLogging =
   typeof location !== 'undefined' && /(?:^|[#?&])debug=(?:1|true)(?:&|$)/.test(`${location.search}${location.hash}`);
@@ -37,7 +48,7 @@ const stringifyDetails = (details: unknown) => {
 };
 
 const formatLine = (message: string, details?: unknown) =>
-  `${PREFIX} +${Math.round(performance.now())}ms ${message}${stringifyDetails(details)}`;
+  `${PREFIX} [${frameId}] +${Math.round(performance.now())}ms ${message}${stringifyDetails(details)}`;
 
 /** Records a milestone for the boot watchdog. Workers have no `window`, so they skip this. */
 const recordStage = (message: string) => {
