@@ -14,9 +14,28 @@
     desktopMinWidth?: number;
     /** Whether to render each panel's label */
     showLabels?: boolean;
+    /** Hide panel labels from screen readers, for panels whose alt text already names them, so they aren't read twice */
+    labelsAreDecorative?: boolean;
+    /** Content after the grid and before the caption, e.g. a visually hidden data table */
+    afterPanels?: Snippet;
+    /** Id of the element (usually the heading) that names the figure for screen readers */
+    labelledBy?: string;
+    /** Accessible name for the figure, used when there is no visible heading to point `labelledBy` at */
+    label?: string;
   }
 
-  let { items, heading, panel, caption, desktopMinWidth = 700, showLabels = true }: Props = $props();
+  let {
+    items,
+    heading,
+    panel,
+    caption,
+    desktopMinWidth = 700,
+    showLabels = true,
+    labelsAreDecorative = false,
+    afterPanels,
+    labelledBy,
+    label
+  }: Props = $props();
 
   // Measured on the figure itself rather than with a viewport media query: embeds sit in columns and
   // iframes that are narrower than the window, so the viewport width says nothing about the space we have.
@@ -26,7 +45,7 @@
   const columns = $derived(Math.min(items.length || 1, isDesktop ? 3 : 2));
 </script>
 
-<figure bind:clientWidth={figureWidth}>
+<figure bind:clientWidth={figureWidth} aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : label}>
   {@render heading?.()}
   <ul
     class:desktop={isDesktop}
@@ -35,11 +54,12 @@
   >
     {#each items as item (item.key)}
       <li>
-        {#if showLabels}<p class="small-multiples__label">{item.label}</p>{/if}
+        {#if showLabels}<p class="small-multiples__label" aria-hidden={labelsAreDecorative || undefined}>{item.label}</p>{/if}
         {@render panel(item)}
       </li>
     {/each}
   </ul>
+  {@render afterPanels?.()}
   {#if caption}
     <figcaption>{@render caption()}</figcaption>
   {/if}

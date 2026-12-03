@@ -6,13 +6,15 @@
     children: Snippet;
     /** Centre-aligns the text */
     centre?: boolean;
+    /** Lets a figure or region name itself after this heading with `aria-labelledby` */
+    id?: string;
   }
 
-  let { children, centre = false }: Props = $props();
+  let { children, centre = false, id }: Props = $props();
 </script>
 
 <!-- An h1 because the graphic lives in an iframe, so this is the top heading of its own document. -->
-<h1 class="abc-heading" class:abc-heading--centre={centre}>{@render children()}</h1>
+<h1 {id} class="abc-heading" class:abc-heading--centre={centre}>{@render children()}</h1>
 
 <style>
   /*

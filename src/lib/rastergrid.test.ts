@@ -13,6 +13,7 @@ import {
   projectionFromLayout,
   renderRasterPixels,
   sampleBilinear,
+  samplePoints,
   type RasterGrid,
   type RasterLayout
 } from './rastergrid.ts';
@@ -42,6 +43,24 @@ describe('sampleBilinear', () => {
 
   it('is NaN beyond half a pixel outside the grid', () => {
     assert.ok(Number.isNaN(sampleBilinear(grid([1, 2, 3, 4]), -0.6, 0)));
+  });
+});
+
+describe('samplePoints', () => {
+  it('reads the grid at each point, interpolating as the map does', () => {
+    const values = samplePoints(grid([0, 10, 0, 10]), [
+      { name: 'centre of top-left pixel', longitude: 0.5, latitude: 1.5 },
+      { name: 'between top pixels', longitude: 1, latitude: 1.5 }
+    ]);
+    assert.deepEqual(values, [
+      { name: 'centre of top-left pixel', value: 0 },
+      { name: 'between top pixels', value: 5 }
+    ]);
+  });
+
+  it('is NaN off the grid', () => {
+    const [{ value }] = samplePoints(grid([1, 2, 3, 4]), [{ name: 'far away', longitude: 50, latitude: 50 }]);
+    assert.ok(Number.isNaN(value));
   });
 });
 

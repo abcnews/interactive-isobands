@@ -12,7 +12,7 @@ import {
   preparePolygon,
   type ProjectionId
 } from './geo.ts';
-import type { RenderRasterJob } from './rastergrid.worker.ts';
+import type { RenderRasterJob, SamplePointsJob } from './rastergrid.worker.ts';
 
 /*
  * Raster grids: reading a GeoTIFF, and drawing it as smooth, projected, colour-mapped pixels.
@@ -168,6 +168,35 @@ export const sampleBilinear = (grid: RasterGrid, column: number, row: number): n
 
   return totalWeight === 0 ? Number.NaN : sum / totalWeight;
 };
+
+/* -------- Sampling places -------- */
+
+/** A point to read the grid at, e.g. a capital city. */
+export type SamplePoint = { name: string; longitude: number; latitude: number };
+
+/** The grid's value at a named point; NaN where the grid has no data there. */
+export type PointValue = { name: string; value: number };
+
+/**
+ * The grid's value at each point, interpolated the same way the map is painted, so a table of
+ * these values agrees with the colours on the map. The lon/lat → [column, row] maths matches
+ * `buildSampleMap` (kept inline there because it runs once per output pixel).
+ */
+export const samplePoints = (grid: RasterGrid, points: readonly SamplePoint[]): PointValue[] => {
+  const { origin, resolution, width } = grid;
+  const isGlobal = Math.abs(resolution[0]) * width >= GLOBAL_SPAN_DEGREES;
+
+  return points.map(({ name, longitude, latitude }) => {
+    const lon = isGlobal ? origin[0] + ((((longitude - origin[0]) % 360) + 360) % 360) : longitude;
+    const column = (lon - origin[0]) / resolution[0] - 0.5;
+    const row = (latitude - origin[1]) / resolution[1] - 0.5;
+    return { name, value: sampleBilinear(grid, column, row) };
+  });
+};
+
+/** Reads the GeoTIFF and samples it at each point. */
+export const samplePointsFromTiff = async (buffer: ArrayBuffer, points: readonly SamplePoint[]): Promise<PointValue[]> =>
+  samplePoints(await readRasterGrid(buffer), points);
 
 /** Paints the grid into RGBA pixels (row-major, `width` x `height`); transparent where there is no data. */
 export const paintPixels = (
@@ -357,6 +386,17 @@ export const createRasterLayout = (projectionId: ProjectionId, clip: GeoJsonInpu
  */
 let host: WorkerHost | undefined;
 
+const getHost = () =>
+  (host ??= new WorkerHost({
+    workers: [new Worker(new URL('./rastergrid.worker.ts', import.meta.url), { type: 'module' })],
+    logLevel: 'error'
+  }));
+
+/** workiq rejects with the worker's error message rather than an Error. */
+const toError = (message: unknown): never => {
+  throw message instanceof Error ? message : new Error(String(message));
+};
+
 /**
  * Paints a GeoTIFF as a PNG (`layout.width` x `layout.height`) in the worker. Jobs queue and can't be
  * cancelled: callers should ignore stale results.
@@ -372,17 +412,19 @@ export const renderRasterInWorker = async (
     return { blob: await encodePng(pixels, layout.width, layout.height), reusedSampleMap };
   }
 
-  host ??= new WorkerHost({
-    workers: [new Worker(new URL('./rastergrid.worker.ts', import.meta.url), { type: 'module' })],
-    logLevel: 'error'
-  });
-
   const buffer = tiff.slice(0);
   const job: RenderRasterJob = { buffer, layout, colourScale };
-  return host
-    .push<RenderedImage>('renderRaster', job, { transferList: [buffer] })
-    .catch((message: unknown) => {
-      // workiq rejects with the worker's error message rather than an Error.
-      throw message instanceof Error ? message : new Error(String(message));
-    });
+  return getHost().push<RenderedImage>('renderRaster', job, { transferList: [buffer] }).catch(toError);
+};
+
+/**
+ * Samples a GeoTIFF at each point in the worker, so parsing the file stays off the main thread.
+ * Same queue and buffer copying as `renderRasterInWorker`.
+ */
+export const samplePointsInWorker = async (tiff: ArrayBuffer, points: readonly SamplePoint[]): Promise<PointValue[]> => {
+  if (typeof Worker === 'undefined') return samplePointsFromTiff(tiff, points);
+
+  const buffer = tiff.slice(0);
+  const job: SamplePointsJob = { buffer, points: [...points] };
+  return getHost().push<PointValue[]>('samplePoints', job, { transferList: [buffer] }).catch(toError);
 };

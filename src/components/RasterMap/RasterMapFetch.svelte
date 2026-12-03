@@ -7,7 +7,14 @@
   import { inview } from '../../lib/inview.ts';
   import type { MapLineLayer } from '../../lib/maplines.ts';
   import type { Place } from '../../lib/places.ts';
-  import { choosePixelWidth, createRasterLayout, renderRasterInWorker, type ColourScale } from '../../lib/rastergrid.ts';
+  import {
+    choosePixelWidth,
+    createRasterLayout,
+    renderRasterInWorker,
+    samplePointsInWorker,
+    type ColourScale,
+    type PointValue
+  } from '../../lib/rastergrid.ts';
   import RasterMap from './RasterMap.svelte';
 
   interface Props {
@@ -30,6 +37,8 @@
     places?: Place[];
     /** Show place names beside their symbols. When false, only the symbols are drawn. */
     showPlaceNames?: boolean;
+    /** Called with the data's value at each of `places` once the GeoTIFF arrives, e.g. for a screen reader table. */
+    onplacevalues?: (values: PointValue[]) => void;
   }
 
   let {
@@ -42,7 +51,8 @@
     rootMargin = '600px',
     lineLayers,
     places,
-    showPlaceNames
+    showPlaceNames,
+    onplacevalues
   }: Props = $props();
 
   let near = $state(false);
@@ -151,7 +161,27 @@
     };
   });
 
-  // 3. Free each picture once it's replaced or the panel goes away.
+  // 3. Sample places: as soon as the data arrives, not when the map nears the viewport, so a screen reader
+  // table of these values is complete even for panels the reader never scrolls to.
+  $effect(() => {
+    if (!buffer || !places?.length || !onplacevalues) return;
+    const [data, points, report] = [buffer, places, onplacevalues];
+    let stale = false;
+
+    samplePointsInWorker(data, points)
+      .then(values => {
+        if (!stale) report(values);
+      })
+      .catch(e => {
+        if (!stale) console.error(`[isobands] place sampling failed ${JSON.stringify({ url, error: String(e) })}`);
+      });
+
+    return () => {
+      stale = true;
+    };
+  });
+
+  // 4. Free each picture once it's replaced or the panel goes away.
   $effect(() => {
     const current = imageUrl;
     return () => {

@@ -7,11 +7,13 @@
   import { colourScheme, summerHeatColours, SUMMER_HEAT_THRESHOLDS } from '../../lib/palettes.ts';
   import { loadAusLineLayers, type MapLineLayer } from '../../lib/maplines.ts';
   import { CAPITAL_CITIES } from '../../lib/places.ts';
-  import { createGradientScale, createSteppedScale } from '../../lib/rastergrid.ts';
+  import { createGradientScale, createSteppedScale, type PointValue } from '../../lib/rastergrid.ts';
   import { DESKTOP, useIframeBreakpoint } from '../../lib/useIframeBreakpoint.svelte.ts';
   import ABCAttribution from '../ABCAttribution/ABCAttribution.svelte';
   import ABCHeading from '../ABCHeading/ABCHeading.svelte';
   import ModularLegend from '../ModularLegend/ModularLegend.svelte';
+  import PlaceValueTable from '../PlaceValueTable/PlaceValueTable.svelte';
+  import { describeExtremes } from '../PlaceValueTable/placevaluetable.ts';
   import RasterMapFetch from '../RasterMap/RasterMapFetch.svelte';
   import SmallMultiples from '../SmallMultiples/SmallMultiples.svelte';
 
@@ -117,12 +119,32 @@
 
   /** Small multiples are too small for city names, so they only get the dots; a single map gets both. */
   const showPlaceNames = forecasts.length === 1;
+
+  // ---- Screen reader table ----
+
+  /**
+   * Each day's temperature at each capital, sampled from the same data as the maps, keyed by date.
+   * Fills in as each day's file arrives. Only for Australia: the world map has no places to sample.
+   */
+  let placeValuesByDate = $state<Record<string, PointValue[]>>({});
+  const tableColumns = forecasts.map(({ key }) => ({ key, label: formatFullDate(key) }));
+  const tableCaption = `${title}: approximate maximum temperatures in capital cities`;
+
+  /** The figure is named by its visible heading, or by the title text when the heading is hidden. */
+  const uid = $props.id();
+  const headingId = `${uid}-heading`;
 </script>
 
-<SmallMultiples items={forecasts} showLabels={isShown('DATES')}>
+<SmallMultiples
+  items={forecasts}
+  showLabels={isShown('DATES')}
+  labelsAreDecorative
+  labelledBy={isShown('TITLE') ? headingId : undefined}
+  label={title}
+>
   {#snippet heading()}
     {#if isShown('TITLE')}
-      <ABCHeading centre>{title}</ABCHeading>
+      <ABCHeading id={headingId} centre>{title}</ABCHeading>
     {/if}
     {#if isShown('LEGEND')}
       <div class="legend">
@@ -139,9 +161,44 @@
   {/snippet}
 
   {#snippet panel(forecast)}
-    {@const alt = `Map of forecast maximum temperatures ${areaName} for ${formatFullDate(forecast.key)}`}
+    {@const extremes = describeExtremes({
+      values: placeValuesByDate[forecast.key],
+      unit: '°C',
+      highestLabel: 'Hottest capital city',
+      lowestLabel: 'Coolest'
+    })}
+    {@const alt = [`Map of forecast maximum temperatures ${areaName} for ${formatFullDate(forecast.key)}.`, extremes]
+      .filter(Boolean)
+      .join(' ')}
+    <!--
+      The alt carries the full date, as the visible short date label is hidden from screen readers.
+      Once the day's data arrives it adds the hottest and coolest capitals: a light summary, with
+      every capital in the table after the maps.
+    -->
     {#if clipTo}
-      <RasterMapFetch {alt} {projection} {clipTo} url={forecast.url} {colourScale} {lineLayers} {places} {showPlaceNames} />
+      <RasterMapFetch
+        {alt}
+        {projection}
+        {clipTo}
+        url={forecast.url}
+        {colourScale}
+        {lineLayers}
+        {places}
+        {showPlaceNames}
+        onplacevalues={values => (placeValuesByDate[forecast.key] = values)}
+      />
+    {/if}
+  {/snippet}
+
+  {#snippet afterPanels()}
+    {#if places.length}
+      <PlaceValueTable
+        caption={tableCaption}
+        placeNames={places.map(({ name }) => name)}
+        columns={tableColumns}
+        valuesByColumn={placeValuesByDate}
+        unit="°C"
+      />
     {/if}
   {/snippet}
 
