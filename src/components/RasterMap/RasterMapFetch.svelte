@@ -4,7 +4,6 @@
   import { fetchGeotiff } from '../../lib/fetchgeotiff.ts';
   import type { GeoJsonInput } from '../../lib/fastclip.ts';
   import type { ProjectionId } from '../../lib/geo.ts';
-  import { inview } from '../../lib/inview.ts';
   import { describeError, logDebug, logError, logWarning } from '../../lib/log.ts';
   import type { MapLineLayer } from '../../lib/maplines.ts';
   import type { Place } from '../../lib/places.ts';
@@ -25,8 +24,6 @@
     colourScale: ColourScale;
     /** Fixed pixel width. By default it follows the panel's on-screen width times the device pixel ratio (at least 1.5). */
     pixelWidth?: number;
-    /** How far outside the viewport (CSS margin syntax) the render starts. */
-    rootMargin?: string;
     /** Lines drawn over the map, e.g. state borders. */
     lineLayers?: MapLineLayer[];
     /** Places labelled over the map. */
@@ -44,14 +41,12 @@
     clipTo,
     colourScale,
     pixelWidth: fixedPixelWidth,
-    rootMargin = '600px',
     lineLayers,
     places,
     showPlaceNames,
     onplacevalues
   }: Props = $props();
 
-  let near = $state(false);
   let buffer = $state.raw<ArrayBuffer>();
   let imageUrl = $state<string>();
   let error = $state<string>();
@@ -151,10 +146,12 @@
     };
   });
 
-  // 2. Render: only once the data is ready AND the map is near the viewport. Re-runs on a new colour scale or
-  // a wider layout; the previous picture stays on screen until the new one arrives.
+  // 2. Render: as soon as the data and the measured layout are ready. Not gated on scrolling into view: an
+  // IntersectionObserver inside the embed's iframe sometimes never fired, leaving visible panels blank.
+  // Renders are cheap (~100ms in the worker), so drawing off-screen panels early costs little.
+  // Re-runs on a new colour scale or a wider layout; the previous picture stays on screen until the new one arrives.
   $effect(() => {
-    if (!near || !buffer || !layout) return;
+    if (!buffer || !layout) return;
     const [data, currentLayout, scale] = [buffer, layout, colourScale];
     let stale = false;
     const startedAt = performance.now();
@@ -180,8 +177,7 @@
     };
   });
 
-  // 3. Sample places: as soon as the data arrives, not when the map nears the viewport, so a screen reader
-  // table of these values is complete even for panels the reader never scrolls to.
+  // 3. Sample places: as soon as the data arrives, so a screen reader table of these values is complete.
   $effect(() => {
     if (!buffer || !places?.length || !onplacevalues) return;
     const [data, points, report] = [buffer, places, onplacevalues];
@@ -201,7 +197,7 @@
   });
 
   // 5. Watchdog: if the panel hasn't drawn after a while, log where it's waiting. One line that says which
-  // step never finished: the fetch, the size measurement, scrolling near, or the worker.
+  // step never finished: the fetch, the size measurement, or the worker.
   $effect(() => {
     const timer = setTimeout(() => {
       if (imageUrl || error) return;
@@ -213,11 +209,8 @@
         lastProblem,
         measuredCssWidth: renderSize.cssWidth,
         hasLayout: !!layout,
-        nearViewport: near,
         workers: getRasterWorkerStatus()
       };
-      // A panel the reader hasn't scrolled to is expected to wait; anything else is stuck.
-      if (buffer && !near) return logDebug('map waiting to scroll into view', details);
       logWarning('map not drawn yet', details);
     }, WATCHDOG_MS);
     return () => clearTimeout(timer);
@@ -232,11 +225,4 @@
   });
 </script>
 
-<div
-  {@attach inview(rootMargin, () => {
-    near = true;
-    logDebug('map near viewport', { url });
-  })}
->
-  <RasterMap {layout} {aspectRatio} {imageUrl} {alt} {error} {lineLayers} {places} {showPlaceNames} onresize={cssWidth => growRenderSize({ cssWidth })} />
-</div>
+<RasterMap {layout} {aspectRatio} {imageUrl} {alt} {error} {lineLayers} {places} {showPlaceNames} onresize={cssWidth => growRenderSize({ cssWidth })} />
