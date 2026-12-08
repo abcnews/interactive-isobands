@@ -65,7 +65,7 @@
   .text {
     --text-colour: var(--Text-text-primary, #000);
     --glow-colour: var(--ForegroundInverse, #fff);
-    @media (prefers-color-scheme: dark) {
+    :global([data-scheme='dark']) & {
       --text-colour: var(--Text-text-primary, #fff);
       --glow-colour: var(--ForegroundInverse, #000);
     }

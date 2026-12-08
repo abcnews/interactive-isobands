@@ -196,7 +196,7 @@
     grid-row: 2;
     --track-shadow-colour: rgb(0 0 0 / 0.5);
     filter: drop-shadow(0 0 1px var(--track-shadow-colour));
-    @media (prefers-color-scheme: dark) {
+    :global([data-scheme='dark']) & {
       --track-shadow-colour: rgb(255 255 255 / 0.5);
     }
   }
@@ -210,7 +210,7 @@
      */
     column-gap: var(--segment-gap);
     background-color: var(--legend-divider-colour, #fff);
-    @media (prefers-color-scheme: dark) {
+    :global([data-scheme='dark']) & {
       background-color: var(--legend-divider-colour, #000);
     }
     /* Clips the first and last swatch (or the gradient) to rounded ends */

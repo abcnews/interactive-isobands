@@ -59,7 +59,7 @@
   .place-symbols {
     --symbol-colour: #fff;
     --symbol-glow-colour: #000;
-    @media (prefers-color-scheme: dark) {
+    :global([data-scheme='dark']) & {
       --symbol-colour: #000;
       --symbol-glow-colour: #fff;
     }

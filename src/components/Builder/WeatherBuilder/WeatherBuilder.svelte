@@ -85,13 +85,25 @@
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   };
+
+  /**
+   * Attached to the preview iframe: tells it the preview scheme, as a parent page would (see
+   * initDarkModeIframe). Sent on load, and again whenever the scheme changes (the attachment re-runs).
+   */
+  const sendPreviewScheme = (frame: HTMLIFrameElement) => {
+    const message = { type: 'data-scheme', value: previewScheme };
+    const send = () => frame.contentWindow?.postMessage(message, '*');
+    send();
+    frame.addEventListener('load', send);
+    return () => frame.removeEventListener('load', send);
+  };
 </script>
 
 {#snippet Viz()}
   <div class="preview" style:color-scheme={previewScheme}>
     <!-- Keyed: the iframe reads its hash once, so a new URL needs a fresh page. -->
     {#key previewUrl}
-      <iframe {@attach followEmbedSize} src={previewUrl} title="Embed preview" style:height="{previewHeight}px"></iframe>
+      <iframe {@attach followEmbedSize} {@attach sendPreviewScheme} src={previewUrl} title="Embed preview" style:height="{previewHeight}px"></iframe>
     {/key}
   </div>
 {/snippet}

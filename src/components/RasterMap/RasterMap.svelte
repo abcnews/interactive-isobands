@@ -142,7 +142,7 @@
 
     /* Soft blur under the landmass to define the coast: black on light pages, white on dark ones. */
     --land-shadow-colour: rgb(0 0 0 / 0.5);
-    @media (prefers-color-scheme: dark) {
+    :global([data-scheme='dark']) & {
       --land-shadow-colour: rgb(255 255 255 / 0.5);
     }
   }

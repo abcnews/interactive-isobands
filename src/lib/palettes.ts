@@ -1,16 +1,20 @@
 import { ColourMode, SequentialPalette, getSequentialSteppedPalette } from '@abcnews/palette';
-import { MediaQuery } from 'svelte/reactivity';
+import { createSubscriber } from 'svelte/reactivity';
 
 /**
- * The colour scheme in use. Inside an iframe, `prefers-color-scheme` reflects the `color-scheme`
- * the parent page sets on the embedding element (index.html declares `dark light`, so we accept
- * either), so this follows the host page rather than only the operating system.
+ * Re-runs readers when `data-scheme` on <html> changes. That attribute is the source of truth for
+ * the scheme: initDarkModeIframe (see colourscheme.ts) sets it from the parent page.
  */
-const prefersDark = new MediaQuery('prefers-color-scheme: dark');
+const subscribeToScheme = createSubscriber(update => {
+  const observer = new MutationObserver(update);
+  observer.observe(document.documentElement, { attributeFilter: ['data-scheme'] });
+  return () => observer.disconnect();
+});
 
 export const colourScheme = {
   get mode() {
-    return prefersDark.current ? ColourMode.Dark : ColourMode.Light;
+    subscribeToScheme();
+    return document.documentElement.dataset.scheme === 'dark' ? ColourMode.Dark : ColourMode.Light;
   }
 };
 
