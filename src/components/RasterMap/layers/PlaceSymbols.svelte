@@ -57,13 +57,18 @@
 
 <style>
   .place-symbols {
-    --symbol-colour: #fff;
-    --symbol-glow-colour: #000;
+    --symbol-colour: #000;
+    --symbol-glow-colour: #fff;
     :global([data-scheme='dark']) & {
-      --symbol-colour: #000;
-      --symbol-glow-colour: #fff;
+      --symbol-colour: #fff;
+      --symbol-glow-colour: #000;
     }
-    fill: var(--symbol-colour);
+    circle {
+      stroke: var(--symbol-colour);
+      stroke-width: 1px;
+      fill: transparent;
+      vector-effect: non-scaling-stroke;
+    }
   }
 
   .glow-colour {
