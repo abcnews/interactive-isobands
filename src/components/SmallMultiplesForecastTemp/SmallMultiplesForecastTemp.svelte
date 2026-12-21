@@ -118,7 +118,7 @@
   const forecasts = dates.map(ymd => ({
     key: ymd,
     label: formatPanelDate(ymd),
-    url: `${DATA_BASE_URL}/ifs-t2m/${ymd}/${filename}`
+    url: `${DATA_BASE_URL}/ifs-mx2t/${ymd}/${filename}`
   }));
 
   // The raw hash params are logged by App; this logs what they resolved to.

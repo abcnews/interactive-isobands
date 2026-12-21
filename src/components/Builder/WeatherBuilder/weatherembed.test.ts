@@ -70,7 +70,7 @@ describe('buildEmbedUrl', () => {
 
   it('keeps the live URL query string before the hash', () => {
     expect(buildEmbedUrl({ ...defaults, days: 3 }, LIVE_IFRAME_URL)).toBe(
-      'https://www.abc.net.au/dat/news/live-iframes/interactive-isobands/1.x.x-latest.html?abcnewsembedheight=1#days=3'
+      'https://www.abc.net.au/dat/news/live-iframes/interactive-isobands/2.x.x-latest.html?abcnewsembedheight=1#days=3'
     );
   });
 });

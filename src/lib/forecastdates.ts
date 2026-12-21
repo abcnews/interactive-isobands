@@ -1,7 +1,7 @@
 export const DATA_BASE_URL = 'https://abcnewsdata.sgp1.digitaloceanspaces.com/service-ecmwf-gridded-forecasts';
 
 /** Folders are dated from here... */
-export const FIRST_DATE = '2026-10-16';
+export const FIRST_DATE = '2026-12-17';
 /** ...up to this many days after today (a 6 day forecast). */
 export const DAYS_AHEAD = 6;
 /** Days an embed shows when `days` isn't set: 3 columns x 2 rows on desktop, 2 x 3 on mobile. */

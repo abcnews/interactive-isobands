@@ -58,16 +58,16 @@ describe('addDays', () => {
 });
 
 describe('resolveDateRange startOffset', () => {
-  const today = '2026-11-18';
+  const today = '2027-01-18';
 
   it('starts n days after today', () => {
     const dates = resolveDateRange({ startOffset: '1', days: '6', defaultDays: 6, today });
-    expect(dates).toEqual(['2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24']);
+    expect(dates).toEqual(['2027-01-19', '2027-01-20', '2027-01-21', '2027-01-22', '2027-01-23', '2027-01-24']);
   });
 
   it('is ignored when a valid start is set', () => {
-    const dates = resolveDateRange({ start: '2026-11-17', startOffset: '1', days: '1', defaultDays: 6, today });
-    expect(dates).toEqual(['2026-11-17']);
+    const dates = resolveDateRange({ start: '2027-01-17', startOffset: '1', days: '1', defaultDays: 6, today });
+    expect(dates).toEqual(['2027-01-17']);
   });
 
   it('falls back to today when not a number', () => {

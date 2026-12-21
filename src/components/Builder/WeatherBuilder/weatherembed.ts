@@ -8,10 +8,10 @@ import { booleanCodec, enumCodec, numberCodec, type Codec, type HashSchema } fro
  */
 
 /**
- * The published iframe. `1.x.x-latest` always points at the newest 1.x release, so embeds pick up
+ * The published iframe. `2.x.x-latest` always points at the newest 2.x release, so embeds pick up
  * fixes without being re-made. `abcnewsembedheight=1` asks Odyssey to size the iframe to its content.
  */
-export const LIVE_IFRAME_URL = 'https://www.abc.net.au/dat/news/live-iframes/interactive-isobands/1.x.x-latest.html?abcnewsembedheight=1';
+export const LIVE_IFRAME_URL = 'https://www.abc.net.au/dat/news/live-iframes/interactive-isobands/2.x.x-latest.html?abcnewsembedheight=1';
 
 /** Items the iframe can show or hide, in its `show`/`hide` names. */
 export const EMBED_ITEMS = ['TITLE', 'LEGEND', 'DATES', 'ATTRIBUTION'] as const;
