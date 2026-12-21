@@ -14,6 +14,12 @@ describe('formatApproximateValue', () => {
   it('says when there is no data', () => {
     assert.equal(formatApproximateValue({ value: Number.NaN, unit: '°C' }), 'No data');
   });
+
+  it('adds a + above zero when signed, and never shows -0', () => {
+    assert.equal(formatApproximateValue({ value: 2.6, unit: '°C', signed: true }), 'approximately +3°C');
+    assert.equal(formatApproximateValue({ value: -2.6, unit: '°C', signed: true }), 'approximately -3°C');
+    assert.equal(formatApproximateValue({ value: -0.2, unit: '°C', signed: true }), 'approximately 0°C');
+  });
 });
 
 describe('describeExtremes', () => {

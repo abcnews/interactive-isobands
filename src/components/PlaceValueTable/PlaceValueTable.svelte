@@ -14,11 +14,13 @@
     valuesByColumn: Record<string, PointValue[] | undefined>;
     /** Appended to each value, e.g. "°C". */
     unit?: string;
+    /** Adds a + to values above zero, for differences such as anomalies. */
+    signed?: boolean;
   }
 
-  let { caption, placeNames, columns, valuesByColumn, unit }: Props = $props();
+  let { caption, placeNames, columns, valuesByColumn, unit, signed = false }: Props = $props();
 
-  const rows = $derived(buildPlaceValueRows({ placeNames, columns, valuesByColumn, unit }));
+  const rows = $derived(buildPlaceValueRows({ placeNames, columns, valuesByColumn, unit, signed }));
 </script>
 
 <!--
