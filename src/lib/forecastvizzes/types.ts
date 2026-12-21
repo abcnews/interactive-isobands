@@ -22,8 +22,8 @@ export type ForecastViz = {
   folder: string;
   /** First date with a folder. Earlier requested dates are moved up to it. */
   firstDate: string;
-  /** Start of the title; the dates are added after it, e.g. "High-temperature forecast for the next week". */
-  titlePrefix: string;
+  /** Heading shown above the maps, and used for the figure's accessible name. */
+  title: string;
   /** What each map shows, for its alt text: "Map of <mapDescription> across Australia for …". */
   mapDescription: string;
   /** The screen reader table's caption, after the title. */

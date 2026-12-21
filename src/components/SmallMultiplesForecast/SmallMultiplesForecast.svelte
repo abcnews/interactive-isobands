@@ -3,7 +3,7 @@
   import type { GeoJsonInput } from '../../lib/fastclip.ts';
   import type { ForecastViz } from '../../lib/forecastvizzes/index.ts';
   import type { ProjectionId } from '../../lib/geo.ts';
-  import { DATA_BASE_URL, DEFAULT_FORECAST_DAYS, forecastTitle, formatFullDate, formatPanelDate, resolveDateRange, todayInSydney } from '../../lib/forecastdates.ts';
+  import { DATA_BASE_URL, DEFAULT_FORECAST_DAYS, formatFullDate, formatPanelDate, resolveDateRange, todayInSydney } from '../../lib/forecastdates.ts';
   import { colourScheme } from '../../lib/palettes.ts';
   import { describeError, logDebug, logError, logStage, logWarning } from '../../lib/log.ts';
   import { loadAusLineLayers, type MapLineLayer } from '../../lib/maplines.ts';
@@ -105,7 +105,6 @@
   // ---- Dates ----
 
   const dates = resolveDateRange({ start, startOffset, days, defaultDays: DEFAULT_FORECAST_DAYS, firstDate: viz.firstDate });
-  const title = forecastTitle({ dates, prefix: viz.titlePrefix });
 
   const forecasts = dates.map(ymd => ({
     key: ymd,
@@ -128,7 +127,7 @@
    */
   let placeValuesByDate = $state<Record<string, PointValue[]>>({});
   const tableColumns = forecasts.map(({ key }) => ({ key, label: formatFullDate(key) }));
-  const tableCaption = `${title}: ${viz.tableDescription}`;
+  const tableCaption = `${viz.title}: ${viz.tableDescription}`;
 
   /** The figure is named by its visible heading, or by the title text when the heading is hidden. */
   const uid = $props.id();
@@ -140,11 +139,11 @@
   showLabels={isShown('DATES')}
   labelsAreDecorative
   labelledBy={isShown('TITLE') ? headingId : undefined}
-  label={title}
+  label={viz.title}
 >
   {#snippet heading()}
     {#if isShown('TITLE')}
-      <ABCHeading id={headingId} centre>{title}</ABCHeading>
+      <ABCHeading id={headingId} centre>{viz.title}</ABCHeading>
     {/if}
     {#if isShown('LEGEND')}
       <div class="legend">

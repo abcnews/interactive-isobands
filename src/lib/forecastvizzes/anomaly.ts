@@ -23,7 +23,7 @@ export const anomalyViz: ForecastViz = {
   folder: 'ifs-mx2t-anomaly',
   // Made from the max temperature forecasts, so it starts with them.
   firstDate: MAX_TEMPERATURE_FIRST_DATE,
-  titlePrefix: 'Temperature anomaly forecast',
+  title: 'Temperature anomaly',
   mapDescription: 'how far forecast maximum temperatures are from the 1961–1990 average',
   tableDescription: 'approximate difference from the 1961–1990 average maximum temperature in capital cities',
   highestLabel: 'Warmest compared with usual',

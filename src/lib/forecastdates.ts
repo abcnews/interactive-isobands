@@ -28,7 +28,7 @@ export const daysBetween = (from: string, to: string) =>
 // ---------------------------------------------------------------------------
 
 /**
- * The pieces every date label is built from, e.g. Sunday / October / 18 / 2026. Read at noon UTC
+ * The pieces every date label is built from, e.g. Sunday / October / 18. Read at noon UTC
  * so the label stays on the right calendar day in any browser time zone.
  */
 const dateParts = (ymd: string) => {
@@ -39,8 +39,7 @@ const dateParts = (ymd: string) => {
     shortWeekday: format({ weekday: 'short' }),
     month: format({ month: 'long' }),
     shortMonth: format({ month: 'short' }),
-    day: date.getUTCDate(),
-    year: date.getUTCFullYear()
+    day: date.getUTCDate()
   };
 };
 
@@ -54,67 +53,6 @@ export const formatPanelDate = (ymd: string) => {
 export const formatFullDate = (ymd: string) => {
   const { weekday, month, day } = dateParts(ymd);
   return `${weekday} ${month} ${day}`;
-};
-
-// ---------------------------------------------------------------------------
-// Titles
-// ---------------------------------------------------------------------------
-
-/** Runs at least this long that start today or tomorrow are called "the next week" rather than given dates. */
-const NEXT_WEEK_MIN_DAYS = 6;
-
-/** "Sunday October 18", plus ", 2023" when it isn't the current year. */
-const describeDay = (ymd: string, currentYear: number) => {
-  const { weekday, day, month, year } = dateParts(ymd);
-  return `${weekday} ${month} ${day}${year !== currentYear ? `, ${year}` : ''}`;
-};
-
-/**
- * "Sunday October 18–20", "Friday October 30–November 2", "Saturday December 30, 2023–January 2, 2024".
- * The month is only repeated on the end when it differs from the start; the year shows only when it
- * isn't the current one, and on both ends when they differ.
- */
-const describeRange = (first: string, last: string, currentYear: number) => {
-  const [start, end] = [dateParts(first), dateParts(last)];
-  const yearsDiffer = start.year !== end.year;
-  const showYear = yearsDiffer || end.year !== currentYear;
-  const startText = `${start.weekday} ${start.month} ${start.day}${yearsDiffer ? `, ${start.year}` : ''}`;
-  const endMonth = yearsDiffer || start.month !== end.month ? `${end.month} ` : '';
-  return `${startText}–${endMonth}${end.day}${showYear ? `, ${end.year}` : ''}`;
-};
-
-/**
- * A title describing the dates shown, so an evergreen embed never says the wrong thing:
- * - a week or so from today or tomorrow: "…for the next week"
- * - one day: "…for today, Sunday October 18" (or "tomorrow, …", or just the date)
- * - otherwise the range: "…for Sunday October 18–20", with the year only when it isn't this year.
- */
-export const forecastTitle = ({
-  dates,
-  today = todayInSydney(),
-  prefix
-}: {
-  dates: string[];
-  today?: string;
-  /** What the maps show, e.g. "High-temperature forecast". The dates are added after it. */
-  prefix: string;
-}) => {
-  const [first, last] = [dates[0], dates.at(-1)];
-  if (!first || !last) return prefix;
-
-  const tomorrow = addDays(today, 1);
-  const currentYear = Number(today.slice(0, 4));
-
-  if (dates.length >= NEXT_WEEK_MIN_DAYS && (first === today || first === tomorrow)) {
-    return `${prefix} for the next week`;
-  }
-
-  if (dates.length === 1) {
-    const relativeDay = { [today]: 'today, ', [tomorrow]: 'tomorrow, ' }[first] ?? '';
-    return `${prefix} for ${relativeDay}${describeDay(first, currentYear)}`;
-  }
-
-  return `${prefix} for ${describeRange(first, last, currentYear)}`;
 };
 
 /** A YYYY-MM-DD date moved by a whole number of days (negative goes back). */

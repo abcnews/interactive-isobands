@@ -20,7 +20,7 @@ export const maxTemperatureViz: ForecastViz = {
   label: 'High temperature',
   folder: 'ifs-mx2t',
   firstDate: MAX_TEMPERATURE_FIRST_DATE,
-  titlePrefix: 'High-temperature forecast',
+  title: 'High temperature forecast',
   mapDescription: 'forecast maximum temperatures',
   tableDescription: 'approximate maximum temperatures in capital cities',
   highestLabel: 'Hottest capital city',
