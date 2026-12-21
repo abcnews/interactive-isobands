@@ -1,5 +1,5 @@
 <script lang="ts">
-  import SmallMultiplesForecast from './components/SmallMultiplesForecastTemp/SmallMultiplesForecastTemp.svelte';
+  import SmallMultiplesForecast from './components/SmallMultiplesForecast/SmallMultiplesForecast.svelte';
   import { TypographyProvider } from '@abcnews/components-storylab';
   import { DEFAULT_VIZ_ID, FORECAST_VIZ_IDS, FORECAST_VIZZES, isForecastVizId } from './lib/forecastvizzes/index.ts';
   import { logStage } from './lib/log.ts';
