@@ -1,5 +1,6 @@
 <script module lang="ts">
-  import { DAYS_AHEAD, FIRST_DATE, addDays, formatPanelDate, resolveDateRange, todayInSydney } from '../../../lib/forecastdates.ts';
+  import { DAYS_AHEAD, addDays, formatPanelDate, resolveDateRange, todayInSydney } from '../../../lib/forecastdates.ts';
+  import { FORECAST_VIZ_IDS, FORECAST_VIZZES } from '../../../lib/forecastvizzes/index.ts';
   import { createHashStore } from '../hashstore.svelte.ts';
   import { LIVE_IFRAME_URL, buildEmbedUrl, createDefaultSettings, describeStartOffset, inclusiveDays, normaliseSettings, weatherSettingsSchema } from './weatherembed.ts';
 
@@ -30,6 +31,9 @@
   const embedUrl = $derived(buildEmbedUrl(embedSettings, LIVE_IFRAME_URL));
   const previewUrl = $derived(buildEmbedUrl(embedSettings, PREVIEW_PAGE_URL));
 
+  /** Each viz's data starts on its own date. */
+  const firstDate = $derived(FORECAST_VIZZES[embedSettings.viz].firstDate);
+
   // ---- What the embed shows today ----
 
   /** The days asked for, before the iframe clamps them to the dates that have data. */
@@ -37,11 +41,19 @@
     embedSettings.dateMode === 'range' ? inclusiveDays(embedSettings.start, embedSettings.end) : embedSettings.days
   );
 
-  /** The dates the embed would show if viewed today, using the iframe's own date logic. */
+  /**
+   * The dates the embed would show if viewed today, using the iframe's own date logic.
+   * Realtime embeds have no `start`, so the iframe falls back to `startOffset`.
+   */
   const datesToday = $derived(
-    embedSettings.dateMode === 'range'
-      ? resolveDateRange({ start: embedSettings.start, days: String(requestedDays), defaultDays: 1, today })
-      : resolveDateRange({ startOffset: String(embedSettings.startOffset), days: String(embedSettings.days), defaultDays: 1, today })
+    resolveDateRange({
+      start: embedSettings.dateMode === 'range' ? embedSettings.start : null,
+      startOffset: String(embedSettings.startOffset),
+      days: String(requestedDays),
+      defaultDays: 1,
+      today,
+      firstDate
+    })
   );
 
   const datesProblem = $derived.by(() => {
@@ -110,6 +122,15 @@
 
 {#snippet Sidebar()}
   <fieldset>
+    <legend>Map</legend>
+    <div class="choices" role="radiogroup" aria-label="Map">
+      {#each FORECAST_VIZ_IDS as id (id)}
+        <label class="check"><input type="radio" name="viz" value={id} bind:group={$settings.viz} /> {FORECAST_VIZZES[id].label}</label>
+      {/each}
+    </div>
+  </fieldset>
+
+  <fieldset>
     <legend>Dates</legend>
     <div class="choices" role="radiogroup" aria-label="Dates">
       <label class="check">
@@ -135,11 +156,11 @@
       <p class="note"><small>Always shows the same dates.</small></p>
       <div class="row">
         <label for="start">Start</label>
-        <input id="start" type="date" min={FIRST_DATE} max={LAST_DATE} bind:value={$settings.start} />
+        <input id="start" type="date" min={firstDate} max={LAST_DATE} bind:value={$settings.start} />
       </div>
       <div class="row">
         <label for="end">End</label>
-        <input id="end" type="date" min={$settings.start || FIRST_DATE} max={LAST_DATE} bind:value={$settings.end} />
+        <input id="end" type="date" min={$settings.start || firstDate} max={LAST_DATE} bind:value={$settings.end} />
       </div>
     {/if}
 
@@ -167,7 +188,7 @@
       <label class="check"><input type="radio" name="look" value="smooth" bind:group={$settings.look} /> Smooth gradient</label>
     </div>
     <label class="check"><input type="checkbox" bind:checked={$settings.wholeWorld} /> Whole world</label>
-    <p class="note"><small>Global forecast instead of Australia. City dots and state borders are left off.</small></p>
+    <p class="note"><small>Whole world instead of Australia. City dots and state borders are left off.</small></p>
   </fieldset>
 
   <fieldset>

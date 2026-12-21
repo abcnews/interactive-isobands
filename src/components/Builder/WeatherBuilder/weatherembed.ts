@@ -1,4 +1,5 @@
-import { DEFAULT_FORECAST_DAYS, addDays, formatPanelDate } from '../../../lib/forecastdates.ts';
+import { DEFAULT_FORECAST_DAYS, addDays, daysBetween, formatPanelDate, isIsoDate } from '../../../lib/forecastdates.ts';
+import { DEFAULT_VIZ_ID, FORECAST_VIZ_IDS, type ForecastVizId } from '../../../lib/forecastvizzes/index.ts';
 import { booleanCodec, enumCodec, numberCodec, type Codec, type HashSchema } from '../hashstore.svelte.ts';
 
 /*
@@ -9,7 +10,8 @@ import { booleanCodec, enumCodec, numberCodec, type Codec, type HashSchema } fro
 
 /**
  * The published iframe. `2.x.x-latest` always points at the newest 2.x release, so embeds pick up
- * fixes without being re-made. `abcnewsembedheight=1` asks Odyssey to size the iframe to its content.
+ * fixes without being re-made. Embeds made on 1.x stay there. `abcnewsembedheight=1` asks Odyssey
+ * to size the iframe to its content.
  */
 export const LIVE_IFRAME_URL = 'https://www.abc.net.au/dat/news/live-iframes/interactive-isobands/2.x.x-latest.html?abcnewsembedheight=1';
 
@@ -22,6 +24,8 @@ export type DateMode = 'realtime' | 'range';
 export type Look = 'stepped' | 'smooth';
 
 export type WeatherEmbedSettings = {
+  /** What the maps show (see src/lib/forecastvizzes/). */
+  viz: ForecastVizId;
   dateMode: DateMode;
   /** Realtime only: days after today to start, e.g. 1 for tomorrow. Negative starts in the past. */
   startOffset: number;
@@ -40,13 +44,15 @@ export type WeatherEmbedSettings = {
 };
 
 /** The iframe's own defaults; settings equal to these are left out of the embed URL. */
-const IFRAME_DEFAULTS = {
+export const IFRAME_DEFAULTS = {
+  viz: DEFAULT_VIZ_ID,
   startOffset: 0,
   days: DEFAULT_FORECAST_DAYS
 };
 
-/** Builder defaults: an evergreen embed starting today, with everything shown. */
+/** Builder defaults: an evergreen embed of the iframe's default viz starting today, with everything shown. */
 export const createDefaultSettings = (today: string): WeatherEmbedSettings => ({
+  viz: IFRAME_DEFAULTS.viz,
   dateMode: 'realtime',
   startOffset: IFRAME_DEFAULTS.startOffset,
   days: IFRAME_DEFAULTS.days,
@@ -60,14 +66,14 @@ export const createDefaultSettings = (today: string): WeatherEmbedSettings => ({
   wholeWorld: false
 });
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const dateCodec: Codec<string> = {
-  decode: raw => (ISO_DATE.test(raw) ? raw : undefined),
-  encode: value => (ISO_DATE.test(value) ? value : undefined)
+  decode: raw => (isIsoDate(raw) ? raw : undefined),
+  encode: value => (isIsoDate(value) ? value : undefined)
 };
 
 /** How the builder's own URL hash stores these settings, so a configured builder can be shared. */
 export const weatherSettingsSchema: HashSchema<WeatherEmbedSettings> = {
+  viz: enumCodec<ForecastVizId>(FORECAST_VIZ_IDS),
   dateMode: enumCodec<DateMode>(['realtime', 'range']),
   startOffset: numberCodec,
   days: numberCodec,
@@ -81,11 +87,9 @@ export const weatherSettingsSchema: HashSchema<WeatherEmbedSettings> = {
   wholeWorld: booleanCodec
 };
 
-const MS_PER_DAY = 1000 * 60 * 60 * 24;
-
 /** Days from `start` to `end`, counting both. 0 when `end` is before `start` or either date is invalid. */
 export const inclusiveDays = (start: string, end: string): number => {
-  const days = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / MS_PER_DAY) + 1;
+  const days = daysBetween(start, end) + 1;
   return Number.isFinite(days) && days > 0 ? days : 0;
 };
 
@@ -110,8 +114,11 @@ export const describeStartOffset = (offset: number, today: string): string => {
 
 /** The settings as iframe hash parameters, leaving out anything at the iframe's default. */
 export const buildEmbedParams = (settings: WeatherEmbedSettings): URLSearchParams => {
-  const { dateMode, startOffset, days, start, end, look, wholeWorld } = settings;
+  const { viz, dateMode, startOffset, days, start, end, look, wholeWorld } = settings;
   const params = new URLSearchParams();
+
+  // ---- Viz ----
+  if (viz !== IFRAME_DEFAULTS.viz) params.set('viz', viz);
 
   // ---- Dates ----
   if (dateMode === 'range') {

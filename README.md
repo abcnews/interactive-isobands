@@ -17,14 +17,17 @@ Each builder keeps its settings in the URL hash. Switching builder loads the pag
 
 ## iframe
 
-Configure with the URL hash, e.g. `#startOffset=1&days=6&hide=ATTRIBUTION`.
+Configure with the URL hash, e.g. `#viz=SmallMultiplesForecastTempAnomaly&startOffset=1&days=6&hide=ATTRIBUTION`.
 
+- `viz`: what to map. Each one is configured in `src/lib/forecastvizzes/`.
+  - `SmallMultiplesForecastTemp` (default): the day's maximum temperature (`ifs-mx2t`).
+  - `SmallMultiplesForecastTempAnomaly`: temperature anomaly, the maximum temperature compared with the 1961–1990 average, −7 to +7°C (`ifs-mx2t-anomaly`).
 - `start`: first day, `YYYY-MM-DD`. Defaults to today (Sydney).
 - `startOffset`: days after today to start, e.g. `1` for tomorrow. Ignored if `start` is set.
 - `days`: number of days. Defaults to 6.
 - `show`: `|`-separated list of `TITLE|LEGEND|DATES|ATTRIBUTION` to show; anything not listed is hidden.
 - `hide`: the same list, to hide instead.
-- `look`: `smooth` for a gradient across the band thresholds (25 to 45°C). Defaults to stepped bands.
+- `look`: `smooth` for a gradient across the band thresholds. Defaults to stepped bands.
 - `region`: `world` for the global forecast on an Equal Earth map, without city dots or state borders. Defaults to Australia.
 - `file`: filename in each date's folder. Defaults to `aus.tiff`, or `global.tiff` for `region=world`.
 

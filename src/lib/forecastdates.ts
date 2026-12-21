@@ -1,8 +1,6 @@
 export const DATA_BASE_URL = 'https://abcnewsdata.sgp1.digitaloceanspaces.com/service-ecmwf-gridded-forecasts';
 
-/** Folders are dated from here... */
-export const FIRST_DATE = '2026-12-17';
-/** ...up to this many days after today (a 6 day forecast). */
+/** Forecast folders run up to this many days after today (a 6 day forecast). Each viz has its own first date, see `ForecastViz.firstDate`. */
 export const DAYS_AHEAD = 6;
 /** Days an embed shows when `days` isn't set: 3 columns x 2 rows on desktop, 2 x 3 on mobile. */
 export const DEFAULT_FORECAST_DAYS = 6;
@@ -10,10 +8,20 @@ export const TIME_ZONE = 'Australia/Sydney';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Whether the text is shaped like YYYY-MM-DD. Doesn't check the date exists (e.g. 2026-02-31). */
+export const isIsoDate = (text: string) => ISO_DATE.test(text);
+
 /** Today's date in Sydney as YYYY-MM-DD, regardless of the browser's own time zone. */
 export const todayInSydney = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date());
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+/**
+ * Whole days from `from` to `to` (negative when `to` is earlier), NaN if either is invalid.
+ * Midnight UTC has no DST, so every day is exactly MS_PER_DAY long.
+ */
+export const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY);
 
 // ---------------------------------------------------------------------------
 // Date labels
@@ -52,7 +60,6 @@ export const formatFullDate = (ymd: string) => {
 // Titles
 // ---------------------------------------------------------------------------
 
-const TITLE_PREFIX = 'High-temperature forecast';
 /** Runs at least this long that start today or tomorrow are called "the next week" rather than given dates. */
 const NEXT_WEEK_MIN_DAYS = 6;
 
@@ -82,23 +89,32 @@ const describeRange = (first: string, last: string, currentYear: number) => {
  * - one day: "…for today, Sunday October 18" (or "tomorrow, …", or just the date)
  * - otherwise the range: "…for Sunday October 18–20", with the year only when it isn't this year.
  */
-export const forecastTitle = ({ dates, today = todayInSydney() }: { dates: string[]; today?: string }) => {
+export const forecastTitle = ({
+  dates,
+  today = todayInSydney(),
+  prefix
+}: {
+  dates: string[];
+  today?: string;
+  /** What the maps show, e.g. "High-temperature forecast". The dates are added after it. */
+  prefix: string;
+}) => {
   const [first, last] = [dates[0], dates.at(-1)];
-  if (!first || !last) return TITLE_PREFIX;
+  if (!first || !last) return prefix;
 
   const tomorrow = addDays(today, 1);
   const currentYear = Number(today.slice(0, 4));
 
   if (dates.length >= NEXT_WEEK_MIN_DAYS && (first === today || first === tomorrow)) {
-    return `${TITLE_PREFIX} for the next week`;
+    return `${prefix} for the next week`;
   }
 
   if (dates.length === 1) {
     const relativeDay = { [today]: 'today, ', [tomorrow]: 'tomorrow, ' }[first] ?? '';
-    return `${TITLE_PREFIX} for ${relativeDay}${describeDay(first, currentYear)}`;
+    return `${prefix} for ${relativeDay}${describeDay(first, currentYear)}`;
   }
 
-  return `${TITLE_PREFIX} for ${describeRange(first, last, currentYear)}`;
+  return `${prefix} for ${describeRange(first, last, currentYear)}`;
 };
 
 /** A YYYY-MM-DD date moved by a whole number of days (negative goes back). */
@@ -106,14 +122,10 @@ export const addDays = (ymd: string, days: number) =>
   // Midnight UTC has no DST, so every day is exactly MS_PER_DAY long.
   new Date(new Date(`${ymd}T00:00:00Z`).getTime() + days * MS_PER_DAY).toISOString().slice(0, 10);
 
-/** Every available date from FIRST_DATE to today + DAYS_AHEAD, inclusive. */
-export const availableDates = (today: string) => {
-  // Midnight UTC has no DST, so every day is exactly MS_PER_DAY long.
-  const firstMs = new Date(`${FIRST_DATE}T00:00:00Z`).getTime();
-  const lastMs = new Date(`${today}T00:00:00Z`).getTime() + DAYS_AHEAD * MS_PER_DAY;
-  const dayCount = Math.max(0, Math.round((lastMs - firstMs) / MS_PER_DAY) + 1);
-
-  return Array.from({ length: dayCount }).map((_, i) => addDays(FIRST_DATE, i));
+/** Every available date from `firstDate` (which differs between datasets) to today + DAYS_AHEAD, inclusive. */
+export const availableDates = (today: string, firstDate: string) => {
+  const dayCount = Math.max(0, daysBetween(firstDate, addDays(today, DAYS_AHEAD)) + 1);
+  return Array.from({ length: dayCount }, (_, i) => addDays(firstDate, i));
 };
 
 /**
@@ -131,7 +143,8 @@ export const resolveDateRange = ({
   startOffset,
   days,
   defaultDays,
-  today = todayInSydney()
+  today = todayInSydney(),
+  firstDate
 }: {
   start?: string | null;
   /** Whole days to add to today (negative goes back) when `start` is not set. Defaults to 0. */
@@ -139,11 +152,13 @@ export const resolveDateRange = ({
   days?: string | null;
   defaultDays: number;
   today?: string;
+  /** First date with data, which differs between vizzes. */
+  firstDate: string;
 }) => {
-  const dates = availableDates(today);
+  const dates = availableDates(today, firstDate);
   const [first, last] = [dates[0], dates[dates.length - 1]];
 
-  const isValidStart = !!start && ISO_DATE.test(start) && !Number.isNaN(Date.parse(`${start}T00:00:00Z`));
+  const isValidStart = !!start && isIsoDate(start) && !Number.isNaN(Date.parse(`${start}T00:00:00Z`));
   const offsetDays = Math.trunc(Number(startOffset ?? 0));
   const relativeStart = addDays(today, Number.isFinite(offsetDays) ? offsetDays : 0);
   const requestedStart = isValidStart ? start : relativeStart;
@@ -151,7 +166,7 @@ export const resolveDateRange = ({
 
   const requestedDays = Math.floor(Number(days ?? defaultDays));
   const wantedDays = Number.isFinite(requestedDays) && requestedDays >= 1 ? requestedDays : defaultDays;
-  const room = dates.length - dates.indexOf(clampedStart);
-
-  return dates.slice(dates.indexOf(clampedStart), dates.indexOf(clampedStart) + Math.min(wantedDays, room));
+  // slice stops at the end of the array, so the run is shortened rather than running past the last date.
+  const startIndex = dates.indexOf(clampedStart);
+  return dates.slice(startIndex, startIndex + wantedDays);
 };

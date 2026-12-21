@@ -1,16 +1,17 @@
 <script lang="ts">
-  import { SequentialPalette, createContinuousScale } from '@abcnews/palette';
   import ausMd from '../../aus-md.json';
   import type { GeoJsonInput } from '../../lib/fastclip.ts';
+  import type { ForecastViz } from '../../lib/forecastvizzes/index.ts';
   import type { ProjectionId } from '../../lib/geo.ts';
   import { DATA_BASE_URL, DEFAULT_FORECAST_DAYS, forecastTitle, formatFullDate, formatPanelDate, resolveDateRange, todayInSydney } from '../../lib/forecastdates.ts';
-  import { colourScheme, summerHeatColours, SUMMER_HEAT_THRESHOLDS } from '../../lib/palettes.ts';
+  import { colourScheme } from '../../lib/palettes.ts';
   import { describeError, logDebug, logError, logStage, logWarning } from '../../lib/log.ts';
   import { loadAusLineLayers, type MapLineLayer } from '../../lib/maplines.ts';
-  import { CAPITAL_CITIES } from '../../lib/places.ts';
-  import { createGradientScale, createSteppedScale, type PointValue } from '../../lib/rastergrid.ts';
+  import { CAPITAL_CITIES, type Place } from '../../lib/places.ts';
+  import type { PointValue } from '../../lib/rastergrid.ts';
   import { DESKTOP, useIframeBreakpoint } from '../../lib/useIframeBreakpoint.svelte.ts';
   import ABCAttribution from '../ABCAttribution/ABCAttribution.svelte';
+  import type { EmbedItem } from '../Builder/WeatherBuilder/weatherembed.ts';
   import ABCHeading from '../ABCHeading/ABCHeading.svelte';
   import ModularLegend from '../ModularLegend/ModularLegend.svelte';
   import PlaceValueTable from '../PlaceValueTable/PlaceValueTable.svelte';
@@ -19,6 +20,8 @@
   import SmallMultiples from '../SmallMultiples/SmallMultiples.svelte';
 
   type Props = {
+    /** What to map: the data folder, colours, legend and wording (see `src/lib/forecastvizzes/`). */
+    viz: ForecastViz;
     /** First day, YYYY-MM-DD. Defaults to today (Sydney); clamped to the dates that have data. */
     start?: string | null;
     /** Days to add to today (Sydney) for an evergreen start, e.g. `1` for tomorrow. Ignored when `start` is set. */
@@ -37,14 +40,14 @@
     look?: string | null;
   };
 
-  let { start, startOffset, days, show, hide, file, look, region }: Props = $props();
+  let { viz, start, startOffset, days, show, hide, file, look, region }: Props = $props();
 
   /** `TITLE|dates` → Set { 'TITLE', 'DATES' } */
   const parseItems = (list?: string | null) => new Set(list?.toUpperCase().split('|').map(item => item.trim()));
 
   // An item shows if `show` lists it (or isn't set) and `hide` doesn't.
   const [shown, hidden] = [parseItems(show), parseItems(hide)];
-  const isShown = (item: 'TITLE' | 'LEGEND' | 'DATES' | 'ATTRIBUTION') => (!show || shown.has(item)) && !hidden.has(item);
+  const isShown = (item: EmbedItem) => (!show || shown.has(item)) && !hidden.has(item);
 
   // ---- Region ----
   // Props come from the hash at load and never change, so reading them once is intended.
@@ -54,11 +57,14 @@
    * World: the global file on Equal Earth, clipped to the continents. Cities and borders are left off,
    * as Australian capitals and states mean little on a world map.
    */
+  const REGIONS = {
+    australia: { projection: 'australia', defaultFile: 'aus.tiff', places: CAPITAL_CITIES, areaName: 'across Australia' },
+    world: { projection: 'equal-earth', defaultFile: 'global.tiff', places: [], areaName: 'around the world' }
+  } satisfies Record<string, { projection: ProjectionId; defaultFile: string; places: Place[]; areaName: string }>;
+
   const isWorld = region === 'world';
-  const projection: ProjectionId = isWorld ? 'equal-earth' : 'australia';
-  const filename = file ?? (isWorld ? 'global.tiff' : 'aus.tiff');
-  const places = isWorld ? [] : CAPITAL_CITIES;
-  const areaName = isWorld ? 'around the world' : 'across Australia';
+  const { projection, defaultFile, places, areaName } = REGIONS[isWorld ? 'world' : 'australia'];
+  const filename = file ?? defaultFile;
 
   /** The land clip. The world outline is ~200KB, so it's a separate chunk loaded only for world embeds. */
   let clipTo = $state.raw<GeoJsonInput | undefined>(isWorld ? undefined : (ausMd as GeoJsonInput));
@@ -86,39 +92,25 @@
 
   // ---- Colours ----
 
-  /**
-   * The smooth gradient runs across the same thresholds as the bands (25 to 45°C). Fixed rather than
-   * configurable, because the legend's labels are the thresholds and must match the map.
-   */
-  const gradientDomain: [number, number] = [SUMMER_HEAT_THRESHOLDS[0], SUMMER_HEAT_THRESHOLDS.at(-1)!];
-
   /** Follows the parent's light/dark scheme; a new scale re-renders the map. */
-  const colourScale = $derived(
-    look === 'smooth'
-      ? createGradientScale(gradientDomain, createContinuousScale(SequentialPalette.Red, colourScheme.mode, gradientDomain))
-      : createSteppedScale(SUMMER_HEAT_THRESHOLDS, summerHeatColours(colourScheme.mode))
-  );
+  const colourScale = $derived(viz.colourScale(colourScheme.mode, look === 'smooth'));
 
-  /**
-   * Legend swatches: grey for under 25, then one red per band. Labels sit on the boundaries
-   * (25, 30 … 45) and both ends are arrows, as the outer bands are open-ended.
-   */
-  const legendSwatches = $derived(summerHeatColours(colourScheme.mode).map(colour => ({ colour })));
+  /** Both ends of the legend are arrows, as the outer bands of every viz are open-ended. */
+  const legend = $derived(viz.legend(colourScheme.mode));
   // The legend's own 700px media query sees the iframe, not the page, so pick its size from the
   // Odyssey breakpoint instead: small up to tablet, large from desktop.
   const iframeBreakpoint = useIframeBreakpoint();
   const legendSize = $derived(iframeBreakpoint.breakpoint >= DESKTOP ? 'large' : 'small');
 
-  // Units on the last tick only, to keep the scale uncluttered: 25 30 35 40 45°C.
-  const legendTicks = SUMMER_HEAT_THRESHOLDS.map((threshold, i, all) => (i === all.length - 1 ? `${threshold}°C` : `${threshold}`));
+  // ---- Dates ----
 
-  const dates = resolveDateRange({ start, startOffset, days, defaultDays: DEFAULT_FORECAST_DAYS });
-  const title = forecastTitle({ dates });
+  const dates = resolveDateRange({ start, startOffset, days, defaultDays: DEFAULT_FORECAST_DAYS, firstDate: viz.firstDate });
+  const title = forecastTitle({ dates, prefix: viz.titlePrefix });
 
   const forecasts = dates.map(ymd => ({
     key: ymd,
     label: formatPanelDate(ymd),
-    url: `${DATA_BASE_URL}/ifs-mx2t/${ymd}/${filename}`
+    url: `${DATA_BASE_URL}/${viz.folder}/${ymd}/${filename}`
   }));
 
   // The raw hash params are logged by App; this logs what they resolved to.
@@ -131,12 +123,12 @@
   // ---- Screen reader table ----
 
   /**
-   * Each day's temperature at each capital, sampled from the same data as the maps, keyed by date.
+   * Each day's value at each capital, sampled from the same data as the maps, keyed by date.
    * Fills in as each day's file arrives. Only for Australia: the world map has no places to sample.
    */
   let placeValuesByDate = $state<Record<string, PointValue[]>>({});
   const tableColumns = forecasts.map(({ key }) => ({ key, label: formatFullDate(key) }));
-  const tableCaption = `${title}: approximate maximum temperatures in capital cities`;
+  const tableCaption = `${title}: ${viz.tableDescription}`;
 
   /** The figure is named by its visible heading, or by the title text when the heading is hidden. */
   const uid = $props.id();
@@ -157,11 +149,11 @@
     {#if isShown('LEGEND')}
       <div class="legend">
         <ModularLegend
-          discreteLegends={legendSwatches}
-          betweenTicks={legendTicks}
+          discreteLegends={legend.swatches}
+          betweenTicks={legend.betweenTicks}
           continues="both"
-          startAnnotation="Cooler"
-          endAnnotation="Hotter"
+          startAnnotation={legend.startAnnotation}
+          endAnnotation={legend.endAnnotation}
           size={legendSize}
         />
       </div>
@@ -172,10 +164,11 @@
     {@const extremes = describeExtremes({
       values: placeValuesByDate[forecast.key],
       unit: '°C',
-      highestLabel: 'Hottest capital city',
-      lowestLabel: 'Coolest'
+      signed: viz.signed,
+      highestLabel: viz.highestLabel,
+      lowestLabel: viz.lowestLabel
     })}
-    {@const alt = [`Map of forecast maximum temperatures ${areaName} for ${formatFullDate(forecast.key)}.`, extremes]
+    {@const alt = [`Map of ${viz.mapDescription} ${areaName} for ${formatFullDate(forecast.key)}.`, extremes]
       .filter(Boolean)
       .join(' ')}
     <!--
@@ -206,6 +199,7 @@
         columns={tableColumns}
         valuesByColumn={placeValuesByDate}
         unit="°C"
+        signed={viz.signed}
       />
     {/if}
   {/snippet}
@@ -216,6 +210,10 @@
         Source: <a href="https://www.ecmwf.int/en/forecasts/datasets">ECMWF</a>, © {new Date().getFullYear()} ECMWF,
         <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modified into contour bands. ECMWF accepts
         no liability for errors, omissions, availability or loss from use.
+        {#if viz.extraAttribution}
+          {@const { before, linkText, href, after } = viz.extraAttribution}
+          {before} <a {href}>{linkText}</a>{after}
+        {/if}
       </ABCAttribution>
     {/if}
   {/snippet}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIVE_IFRAME_URL, buildEmbedParams, buildEmbedUrl, createDefaultSettings, describeStartOffset, inclusiveDays, normaliseSettings } from './weatherembed.ts';
+import { IFRAME_DEFAULTS, LIVE_IFRAME_URL, buildEmbedParams, buildEmbedUrl, createDefaultSettings, describeStartOffset, inclusiveDays, normaliseSettings } from './weatherembed.ts';
 
 const TODAY = '2026-12-02';
 const defaults = createDefaultSettings(TODAY);
@@ -43,6 +43,15 @@ describe('buildEmbedParams', () => {
 
   it('writes the world region when whole world is on', () => {
     expect(paramsOf({ wholeWorld: true })).toEqual({ region: 'world' });
+  });
+
+  it('writes any viz but the iframe default', () => {
+    expect(paramsOf({ viz: 'SmallMultiplesForecastTempAnomaly' })).toEqual({ viz: 'SmallMultiplesForecastTempAnomaly' });
+  });
+
+  it('defaults new embeds to the iframe default viz, left out of the URL', () => {
+    expect(defaults.viz).toBe(IFRAME_DEFAULTS.viz);
+    expect(paramsOf({ viz: 'SmallMultiplesForecastTemp' })).toEqual({});
   });
 });
 

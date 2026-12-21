@@ -28,9 +28,10 @@
   // ---------------------------------------------------------------------------
 
   import { DATA_BASE_URL, availableDates, todayInSydney } from '../../../lib/forecastdates.ts';
+  import { maxTemperatureViz } from '../../../lib/forecastvizzes/temperature.ts';
 
   /** Every dataset is a temperature, so they all use the Summer heat preset. */
-  const DATASETS = [{ id: 'ifs-mx2t', label: 'ECMWF IFS, max 2m temperature', preset: 'summer-heat' }];
+  const DATASETS = [{ id: maxTemperatureViz.folder, label: 'ECMWF IFS, max 2m temperature', preset: 'summer-heat' }];
 
   /**
    * Regional settings: Australian data gets the conic projection and an Australia crop, fitted to the data.
@@ -83,7 +84,8 @@
 
   // Computed once per mount, which is plenty for a tool that isn't left open overnight.
   const today = todayInSydney();
-  const dates = availableDates(today);
+  // The only preset dataset is the max temperature viz's folder.
+  const dates = availableDates(today, maxTemperatureViz.firstDate);
 
   let activeTab = $state<Tab>('presets');
   let mode = $state<Mode>('url');
