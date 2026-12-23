@@ -8,13 +8,13 @@ import { booleanCodec, enumCodec, numberCodec, type Codec, type HashSchema } fro
  * future changes to those defaults.
  */
 
+const major = typeof window !== 'undefined' && window.location.href.match(/interactive-isobands\/(\d+)\./)?.[1];
 /**
  * The published iframe. `2.x.x-latest` always points at the newest 2.x release, so embeds pick up
  * fixes without being re-made. Embeds made on 1.x stay there. `abcnewsembedheight=1` asks Odyssey
  * to size the iframe to its content.
  */
-export const LIVE_IFRAME_URL = 'https://www.abc.net.au/dat/news/live-iframes/interactive-isobands/2.x.x-latest.html?abcnewsembedheight=1';
-
+export const LIVE_IFRAME_URL = `https://www.abc.net.au/dat/news/live-iframes/interactive-isobands/${major}.x.x-latest.html?abcnewsembedheight=1`;
 /** Items the iframe can show or hide, in its `show`/`hide` names. */
 export const EMBED_ITEMS = ['TITLE', 'LEGEND', 'DATES', 'ATTRIBUTION'] as const;
 export type EmbedItem = (typeof EMBED_ITEMS)[number];
@@ -94,7 +94,8 @@ export const inclusiveDays = (start: string, end: string): number => {
 };
 
 /** A whole number, or the fallback when the value isn't one (e.g. an emptied number field gives null). */
-const wholeOr = (value: unknown, fallback: number) => (typeof value === 'number' && Number.isFinite(value) ? Math.trunc(value) : fallback);
+const wholeOr = (value: unknown, fallback: number) =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.trunc(value) : fallback;
 
 /** Repairs half-edited number fields so the embed URL never says `days=null`. Days are at least 1. */
 export const normaliseSettings = (settings: WeatherEmbedSettings): WeatherEmbedSettings => ({
