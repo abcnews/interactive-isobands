@@ -8,7 +8,8 @@ import { booleanCodec, enumCodec, numberCodec, type Codec, type HashSchema } fro
  * future changes to those defaults.
  */
 
-const major = typeof window !== 'undefined' && window.location.href.match(/interactive-isobands\/(\d+)\./)?.[1];
+const major =
+  (typeof window !== 'undefined' && window.location.href.match(/interactive-isobands\/(\d+)\./)?.[1]) || '3';
 /**
  * The published iframe. `2.x.x-latest` always points at the newest 2.x release, so embeds pick up
  * fixes without being re-made. Embeds made on 1.x stay there. `abcnewsembedheight=1` asks Odyssey
