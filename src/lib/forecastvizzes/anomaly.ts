@@ -20,7 +20,7 @@ const LEGEND_TICKS = ANOMALY_THRESHOLDS.map((degree, i, all) => {
  */
 export const anomalyViz: ForecastViz = {
   label: 'Temperature anomaly',
-  folder: 'ifs-mx2t-anomaly',
+  folder: 'ifs-mx2t-4am-anomaly',
   // Made from the max temperature forecasts, so it starts with them.
   firstDate: MAX_TEMPERATURE_FIRST_DATE,
   title: 'Temperature anomaly',

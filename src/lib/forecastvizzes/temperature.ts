@@ -12,13 +12,16 @@ const GRADIENT_DOMAIN: [number, number] = [SUMMER_HEAT_THRESHOLDS[0], SUMMER_HEA
 /** Units on the last tick only, to keep the scale uncluttered: 25 30 35 40 45°C. */
 const LEGEND_TICKS = SUMMER_HEAT_THRESHOLDS.map((threshold, i, all) => (i === all.length - 1 ? `${threshold}°C` : `${threshold}`));
 
-/** The day's maximum 2 m temperature (ECMWF mx2t3/mx2t6), from scripts-ecmwf's daily-fetch.sh. */
-export const MAX_TEMPERATURE_FIRST_DATE = '2026-12-17';
+/**
+ * First day of the maximum 2 m temperature data (ECMWF mx2t3/mx2t6), from scripts-ecmwf's daily-fetch.sh.
+ * Days run from 04:00 to 04:00 AEST, so the previous evening's heat isn't counted.
+ */
+export const MAX_TEMPERATURE_FIRST_DATE = '2026-12-22';
 
 /** Forecast high temperatures on the "Summer heat" palette. */
 export const maxTemperatureViz: ForecastViz = {
   label: 'High temperature',
-  folder: 'ifs-mx2t',
+  folder: 'ifs-mx2t-4am',
   firstDate: MAX_TEMPERATURE_FIRST_DATE,
   title: 'High temperature forecast',
   mapDescription: 'forecast maximum temperatures',

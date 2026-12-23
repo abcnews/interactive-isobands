@@ -20,8 +20,8 @@ Each builder keeps its settings in the URL hash. Switching builder loads the pag
 Configure with the URL hash, e.g. `#viz=SmallMultiplesForecastTempAnomaly&startOffset=1&days=6&hide=ATTRIBUTION`.
 
 - `viz`: what to map. Each one is configured in `src/lib/forecastvizzes/`.
-  - `SmallMultiplesForecastTemp` (default): the day's maximum temperature (`ifs-mx2t`).
-  - `SmallMultiplesForecastTempAnomaly`: temperature anomaly, the maximum temperature compared with the 1961–1990 average, −7 to +7°C (`ifs-mx2t-anomaly`).
+  - `SmallMultiplesForecastTemp` (default): the day's maximum temperature, 04:00 to 04:00 AEST (`ifs-mx2t-4am`).
+  - `SmallMultiplesForecastTempAnomaly`: temperature anomaly, the maximum temperature compared with the 1961–1990 average, −7 to +7°C (`ifs-mx2t-4am-anomaly`).
 - `start`: first day, `YYYY-MM-DD`. Defaults to today (Sydney).
 - `startOffset`: days after today to start, e.g. `1` for tomorrow. Ignored if `start` is set.
 - `days`: number of days. Defaults to 6.
