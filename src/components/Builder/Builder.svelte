@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { BuilderStyleRoot } from '@abcnews/components-builder';
+  import { BuilderStyleRoot, UpdateChecker } from '@abcnews/components-builder';
   import { BUILDER_ROUTES, routeFromSearch, routeHref, type BuilderRouteId } from './routes.ts';
 
   // Read once: changing route is a full page load (see routes.ts).
@@ -26,6 +26,9 @@
   {:catch e}
     <p class="builder-error" role="alert">Could not load this builder: {e instanceof Error ? e.message : e}</p>
   {/await}
+
+  <!-- Offers newer releases. Only the version in the path changes, so the route and the settings in the hash carry over. -->
+  <UpdateChecker />
 </BuilderStyleRoot>
 
 <style>
